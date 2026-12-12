@@ -14,7 +14,7 @@ video bạn tự đặt vào `data/samples/`.
 ## Chạy nhanh
 
 ```bash
-git clone https://github.com/TopMTV/VNTraffic.git && cd VNTraffic
+git clone https://github.com/BebaOS/VNTraffic.git && cd VNTraffic
 python3.12 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 
@@ -41,7 +41,7 @@ Cần: Python 3.12 64-bit (tích "Add python.exe to PATH" khi cài), Git. Tuỳ 
 `winget install Gyan.FFmpeg` và `winget install yt-dlp.yt-dlp` (hoặc `pip install yt-dlp`). Mở PowerShell:
 
 ```powershell
-git clone https://github.com/TopMTV/VNTraffic.git
+git clone https://github.com/BebaOS/VNTraffic.git
 cd VNTraffic
 py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1          # nếu bị chặn: Set-ExecutionPolicy -Scope CurrentUser RemoteSigned

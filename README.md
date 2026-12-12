@@ -14,7 +14,7 @@ verified, stored in `data/weights/`); put your own videos in `data/samples/`.
 ## Quick start
 
 ```bash
-git clone https://github.com/TopMTV/VNTraffic.git && cd VNTraffic
+git clone https://github.com/BebaOS/VNTraffic.git && cd VNTraffic
 python3.12 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 
@@ -41,7 +41,7 @@ You need Python 3.12 (64-bit; tick "Add python.exe to PATH") and Git. Optional: 
 `winget install Gyan.FFmpeg` and `winget install yt-dlp.yt-dlp` (or `pip install yt-dlp`). In PowerShell:
 
 ```powershell
-git clone https://github.com/TopMTV/VNTraffic.git
+git clone https://github.com/BebaOS/VNTraffic.git
 cd VNTraffic
 py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1          # if blocked: Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
