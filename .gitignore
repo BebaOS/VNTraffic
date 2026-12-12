@@ -1,0 +1,12 @@
+# Whitelist: only source code is published. Everything else (data, models, reports, notes, virtualenv) stays local.
+/*
+!/.gitignore
+!/LICENSE
+!/README.md
+!/README.vi.md
+!/requirements.txt
+!/run.py
+!/vntraffic/
+__pycache__/
+*.pyc
+.DS_Store
