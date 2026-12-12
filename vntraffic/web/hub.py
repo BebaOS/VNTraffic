@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import dataclasses
 import datetime
+import os
 import threading
 import time
 from collections import Counter, OrderedDict
@@ -260,8 +261,10 @@ class Hub:
         elif not isinstance(source, int):
             p = Path(value)
             p = p if p.is_absolute() else config.BASE_DIR / p
-            if not allow_any_file and not is_inside(config.DATA_DIR, p):
-                raise ValueError("Chỉ mở được file video nằm trong thư mục data/ (hoặc tải video lên)")
+            if not allow_any_file:
+                inside = os.path.normpath(p).startswith(os.path.abspath(config.DATA_DIR) + os.sep)   # lớp 1: so tiền tố sau khi chuẩn hoá
+                if not (inside and is_inside(config.DATA_DIR, p)):                                    # lớp 2: giải symlink
+                    raise ValueError("Chỉ mở được file video nằm trong thư mục data/ (hoặc tải video lên)")
             if not p.is_file():
                 raise ValueError(f"Không tìm thấy file video: {mask_url(value)}")
             source = str(p)

@@ -156,15 +156,17 @@ def create_app(hub: Hub, auth: tuple[str, str] | None = None, allow_any_file: bo
     @app.get('/out/{path:path}')
     def out_file(path: str):
         """Ảnh biển. Đọc trọn file vào bộ nhớ rồi mới trả (Content-Length luôn đúng dù worker đang ghi đè ảnh)."""
-        p = WEB_OUT / path
         kinds = {'.jpg': 'image/jpeg', '.jpeg': 'image/jpeg'}      # không phục vụ CSV: đang được ghi liên tục và chứa biển số
-        if p.suffix.lower() not in kinds or not is_inside(WEB_OUT, p):
+        base = os.path.abspath(WEB_OUT)
+        full = os.path.normpath(os.path.join(base, path))          # lớp 1: chuẩn hoá chuỗi rồi so tiền tố (chặn '..', đường dẫn tuyệt đối)
+        ext = os.path.splitext(full)[1].lower()
+        if not full.startswith(base + os.sep) or ext not in kinds or not is_inside(WEB_OUT, full):   # lớp 2: giải symlink
             raise HTTPException(404, "Không có file này")
         try:
-            data = p.read_bytes()
-        except OSError:
+            data = Path(full).read_bytes()
+        except (OSError, ValueError):
             raise HTTPException(404, "Không có file này")
-        return Response(data, media_type=kinds[p.suffix.lower()], headers={'Cache-Control': 'no-cache'})
+        return Response(data, media_type=kinds[ext], headers={'Cache-Control': 'no-cache'})
 
     @app.get('/', response_class=HTMLResponse)
     def index():

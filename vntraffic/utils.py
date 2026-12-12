@@ -42,6 +42,8 @@ def mask_url(source) -> str:
 def safe_err(e: BaseException, limit: int = 160) -> str:
     """Thông báo lỗi đưa ra web: bỏ đường dẫn tuyệt đối của máy chủ."""
     from . import config
+    if isinstance(e, OSError):                      # thông báo của hệ điều hành chứa tên file và mã lỗi: không đưa ra web
+        return "Lỗi đọc hoặc ghi file trên máy chủ"
     text = str(e).replace(str(config.BASE_DIR), '.').replace(str(Path.home()), '~')
     text = re.sub(r'[A-Za-z][A-Za-z0-9+.-]*://\S+', lambda m: mask_url(m.group(0)), text)   # link nằm giữa câu cũng được che
     return text[:limit]
