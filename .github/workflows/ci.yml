@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Python syntax check
+        run: python -m compileall -q vntraffic run.py
+
+      - name: No em dash or en dash characters
+        run: |
+          en=$(printf '\xe2\x80\x93'); em=$(printf '\xe2\x80\x94')
+          if grep -rIn --exclude-dir=.git -e "$en" -e "$em" .; then
+            echo "Use a plain hyphen ' - ' instead of em or en dashes."; exit 1
+          fi
+
+      - name: No data, media or model files
+        run: |
+          if git ls-files | grep -iE '\.(mp4|avi|mkv|mov|webm|jpe?g|png|pt|pth|onnx|csv|docx|xlsx|zip)$'; then
+            echo "Do not commit videos, images, model weights or data. They stay local."; exit 1
+          fi

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Question or idea
+    url: https://github.com/BebaOS/VNTraffic/discussions
+    about: Ask how to use VNTraffic or discuss ideas before opening an issue.
+  - name: Security problem
+    url: https://github.com/BebaOS/VNTraffic/security/advisories/new
+    about: Report vulnerabilities privately. Do not open a public issue.

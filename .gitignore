@@ -6,6 +6,13 @@
 !/README.vi.md
 !/requirements.txt
 !/run.py
+!/CONTRIBUTING.md
+!/CONTRIBUTING.vi.md
+!/CODE_OF_CONDUCT.md
+!/SECURITY.md
+!/.github/
+!/.gitattributes
+!/.editorconfig
 !/vntraffic/
 __pycache__/
 *.pyc

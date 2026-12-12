@@ -1,0 +1,26 @@
+name: Feature or improvement
+description: Propose something new or better
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: module
+    attributes:
+      label: Module
+      options: [detection, plates, restore, violations, sources, web, core, docs, not sure]
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem you want to solve
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: If you want to implement it yourself, say so and sketch the approach.
+  - type: markdown
+    attributes:
+      value: |
+        Out of scope on purpose: judging a person's behavior or intent from video, and emotion recognition of people.

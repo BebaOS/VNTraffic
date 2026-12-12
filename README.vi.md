@@ -240,6 +240,11 @@ vntraffic/
 - OCR đọc đúng biển một dòng (ô tô) và hai dòng (xe máy) khi biển rộng từ khoảng 90 px; biển 40 đến 50 px bắt đầu sai; camera 640x480 ở ngã tư (biển khoảng 20 px) gần như không đọc được: cần camera từ 1080p đặt gần làn xe.
 - Tốc độ: xem mục Tốc độ. Bật thêm `--refine` và `--deblur` làm chậm đáng kể trên cảnh xe máy dày đặc (khoảng 3 FPS trên CPU ở 640x480).
 
+## Đóng góp
+
+Hoan nghênh đóng góp theo từng module (detection, plates, restore, violations, sources, web, core). Đọc [CONTRIBUTING.vi.md](CONTRIBUTING.vi.md): `main` được bảo vệ, làm việc trên fork và nhánh ngắn hạn, pull request được duyệt theo module.
+Câu hỏi và ý tưởng gửi vào [Discussions](https://github.com/BebaOS/VNTraffic/discussions), lỗi vào [Issues](https://github.com/BebaOS/VNTraffic/issues), vấn đề bảo mật theo [SECURITY.md](SECURITY.md).
+
 ## Giấy phép
 
 Mã nguồn của VNTraffic theo [PolyForm Noncommercial License 1.0.0](LICENSE): **miễn phí cho phát triển, nghiên cứu, học tập và mục đích phi thương mại khác; không được dùng thương mại** (giấy phép mở mã nguồn nhưng không phải mã nguồn mở theo OSI).

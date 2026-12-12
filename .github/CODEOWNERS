@@ -1,0 +1,16 @@
+# Each module has an owner who is asked to review changes to it.
+# Replace @TopMTV with a team (for example @BebaOS/plates) when the module gets its own maintainers.
+*                         @TopMTV
+/vntraffic/detection.py   @TopMTV
+/vntraffic/taxonomy.py    @TopMTV
+/vntraffic/trackers/      @TopMTV
+/vntraffic/plates/        @TopMTV
+/vntraffic/direction.py   @TopMTV
+/vntraffic/signal.py      @TopMTV
+/vntraffic/geometry.py    @TopMTV
+/vntraffic/sources.py     @TopMTV
+/vntraffic/media.py       @TopMTV
+/vntraffic/web/           @TopMTV
+/LICENSE                  @TopMTV
+/SECURITY.md              @TopMTV
+/.github/                 @TopMTV

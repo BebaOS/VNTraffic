@@ -239,6 +239,11 @@ vntraffic/
 - OCR reads one-line (car) and two-line (motorbike) plates correctly from about 90 px wide; plates 40 to 50 px start to fail; a 640x480 intersection camera (plates about 20 px) is almost unreadable: use a camera of 1080p or better placed close to the lane.
 - Speed: see the Speed section. Adding `--refine` and `--deblur` slows dense motorbike scenes noticeably (about 3 FPS on CPU at 640x480).
 
+## Contributing
+
+Contributions are welcome, module by module (detection, plates, restore, violations, sources, web, core). Read [CONTRIBUTING.md](CONTRIBUTING.md): `main` is protected, work happens in forks and short branches, and pull requests are reviewed per module.
+Questions and ideas go to [Discussions](https://github.com/BebaOS/VNTraffic/discussions), bugs to [Issues](https://github.com/BebaOS/VNTraffic/issues), security problems to [SECURITY.md](SECURITY.md).
+
 ## License
 
 VNTraffic's own source code is under the [PolyForm Noncommercial License 1.0.0](LICENSE): **free for development, research, learning and other noncommercial use; commercial use is not allowed** (a source-available license, not an OSI open-source license).
