@@ -22,7 +22,7 @@ Sign off every commit with `git commit -s` (this adds a `Signed-off-by` line, th
 
 ## Workflow (no long-lived branches)
 
-`main` is the only long-lived branch. It is protected: changes arrive by pull request, reviewed by a maintainer, with the CI check green.
+`main` is the only long-lived branch. It is protected: only the admin can push or change it directly; everyone else sends a pull request that needs a code-owner review and a green CI check, with no force-push or deletion.
 
 ```bash
 # 1. Fork https://github.com/BebaOS/VNTraffic, then:
@@ -70,7 +70,7 @@ Good first tasks: a new `FlowRule`, `SignalSource`, `ImageRestorer` or `UrlResol
 
 ## Checking your change
 
-Automated tests are not published yet. CI runs a syntax check and the two file rules above. For everything else, run the real thing and describe it in the pull request:
+Automated tests are not published yet. On every pull request CI runs a syntax check, a lint for real bugs (undefined names, unsafe `eval` or shell calls), and the file rules above (dashes, data and model files, size); GitHub CodeQL scans the code for security problems, and secret scanning blocks pushed keys. All must pass before a maintainer merges. For everything else, run the real thing and describe it in the pull request:
 
 ```bash
 python run.py analyze --source your_clip.mp4 --save-video     # results in data/out/

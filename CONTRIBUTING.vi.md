@@ -22,7 +22,7 @@ Ký xác nhận mọi commit bằng `git commit -s` (thêm dòng `Signed-off-by`
 
 ## Quy trình (không có nhánh dài hạn)
 
-`main` là nhánh dài hạn duy nhất và được bảo vệ: thay đổi chỉ vào qua pull request, có người duy trì duyệt và CI xanh.
+`main` là nhánh dài hạn duy nhất và được bảo vệ: chỉ admin mới được đẩy hoặc sửa trực tiếp; mọi người khác gửi pull request, cần người phụ trách module duyệt và CI xanh, cấm force-push và xóa nhánh.
 
 ```bash
 # 1. Fork https://github.com/BebaOS/VNTraffic rồi:
@@ -70,7 +70,7 @@ Việc dễ để bắt đầu: thêm một `FlowRule`, `SignalSource`, `ImageRe
 
 ## Kiểm tra thay đổi
 
-Bộ kiểm thử tự động chưa được đưa lên. CI chạy kiểm tra cú pháp và hai quy tắc file ở trên. Còn lại hãy chạy thật và mô tả trong pull request:
+Bộ kiểm thử tự động chưa được đưa lên. Với mỗi pull request, CI chạy kiểm tra cú pháp, kiểm tra lỗi thật (tên chưa định nghĩa, `eval` hoặc lệnh shell không an toàn) và các quy tắc file ở trên (gạch dài, dữ liệu và model, dung lượng); GitHub CodeQL quét lỗi bảo mật và secret scanning chặn khóa bị đẩy lên. Tất cả phải đạt thì người duy trì mới gộp. Còn lại hãy chạy thật và mô tả trong pull request:
 
 ```bash
 python run.py analyze --source clip_cua_ban.mp4 --save-video   # kết quả ở data/out/

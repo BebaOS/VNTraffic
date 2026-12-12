@@ -21,6 +21,11 @@ jobs:
       - name: Python syntax check
         run: python -m compileall -q vntraffic run.py
 
+      - name: Lint for real bugs (syntax, undefined names, unsafe exec or shell)
+        run: |
+          pip install -q ruff==0.17.7
+          ruff check --select E9,F63,F7,F82,F811,B006,B015,S102,S307,S602,S605 --no-cache vntraffic run.py
+
       - name: No em dash or en dash characters
         run: |
           en=$(printf '\xe2\x80\x93'); em=$(printf '\xe2\x80\x94')
@@ -33,3 +38,8 @@ jobs:
           if git ls-files | grep -iE '\.(mp4|avi|mkv|mov|webm|jpe?g|png|pt|pth|onnx|csv|docx|xlsx|zip)$'; then
             echo "Do not commit videos, images, model weights or data. They stay local."; exit 1
           fi
+
+      - name: No file larger than 1 MB
+        run: |
+          big=$(git ls-files -z | xargs -0 du -k | awk '$1 > 1024')
+          if [ -n "$big" ]; then echo "$big"; echo "Files above 1 MB do not belong in this repository."; exit 1; fi
