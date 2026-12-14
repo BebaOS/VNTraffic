@@ -6,7 +6,7 @@ Multi-stream analysis of Vietnamese traffic video: recognises 9 vehicle types, c
 runners, reads license plates (including numbers painted on truck beds) and sharpens plate images. Written in Python with an object-oriented design
 (abstract base classes, inheritance, dependency injection), with a multi-stream web UI (Vietnamese) and a command line.
 
-> **License:** [PolyForm Noncommercial 1.0.0](LICENSE). Free to use, modify and share for development, research, learning and other noncommercial purposes. **Commercial use is not allowed** (including production use in a business). For a commercial license, contact the author through this repository.
+> **License:** [PolyForm Noncommercial 1.0.0](LICENSE.md). Free to use, modify and share for development, research, learning and other noncommercial purposes. **Commercial use is not allowed** (including production use in a business). For a commercial license, contact the author through this repository.
 
 This repository contains source code only. Sample videos and model weights are not included: models are downloaded on first run (about 320 MB, SHA-256
 verified, stored in `data/weights/`); put your own videos in `data/samples/`.
@@ -246,7 +246,7 @@ Questions and ideas go to [Discussions](https://github.com/BebaOS/VNTraffic/disc
 
 ## License
 
-VNTraffic's own source code is under the [PolyForm Noncommercial License 1.0.0](LICENSE): **free for development, research, learning and other noncommercial use; commercial use is not allowed** (a source-available license, not an OSI open-source license).
+VNTraffic's own source code is under the [PolyForm Noncommercial License 1.0.0](LICENSE.md): **free for development, research, learning and other noncommercial use; commercial use is not allowed** (a source-available license, not an OSI open-source license).
 Third-party components keep their own licenses and you must comply with them: Ultralytics YOLO (AGPL-3.0, with conditions when distributing or offering a network service),
 the Vietnamese traffic model danny2507/vn-vehicle-yolo11n (Apache-2.0), NAFNet (MIT code; weights trained on GoPro, check the terms), Real-ESRGAN (BSD-3),
 fast-alpr / fast-plate-ocr / open-image-models (MIT), RapidOCR (Apache-2.0), OpenCV, PyTorch, ONNX Runtime, FastAPI.

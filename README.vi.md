@@ -6,7 +6,7 @@ Phân tích video giao thông Việt Nam nhiều luồng: nhận 9 loại phươ
 đọc biển số (kể cả số sơn trên thùng xe tải), làm nét ảnh biển. Viết bằng Python theo lập trình hướng đối tượng (lớp trừu tượng, kế thừa,
 tiêm phụ thuộc), có giao diện web tiếng Việt nhiều luồng và chạy bằng dòng lệnh.
 
-> **Giấy phép:** [PolyForm Noncommercial 1.0.0](LICENSE). Miễn phí dùng, sửa và chia sẻ cho phát triển, nghiên cứu, học tập và mục đích phi thương mại khác. **Không được dùng thương mại** (kể cả chạy production trong doanh nghiệp). Cần giấy phép thương mại thì liên hệ tác giả qua repo này.
+> **Giấy phép:** [PolyForm Noncommercial 1.0.0](LICENSE.md). Miễn phí dùng, sửa và chia sẻ cho phát triển, nghiên cứu, học tập và mục đích phi thương mại khác. **Không được dùng thương mại** (kể cả chạy production trong doanh nghiệp). Cần giấy phép thương mại thì liên hệ tác giả qua repo này.
 
 Repo chỉ chứa mã nguồn. Không kèm video mẫu và trọng số model: model tự tải về lần chạy đầu (khoảng 320 MB, kiểm SHA-256, lưu ở `data/weights/`);
 video bạn tự đặt vào `data/samples/`.
@@ -247,7 +247,7 @@ Câu hỏi và ý tưởng gửi vào [Discussions](https://github.com/BebaOS/VN
 
 ## Giấy phép
 
-Mã nguồn của VNTraffic theo [PolyForm Noncommercial License 1.0.0](LICENSE): **miễn phí cho phát triển, nghiên cứu, học tập và mục đích phi thương mại khác; không được dùng thương mại** (giấy phép mở mã nguồn nhưng không phải mã nguồn mở theo OSI).
+Mã nguồn của VNTraffic theo [PolyForm Noncommercial License 1.0.0](LICENSE.md): **miễn phí cho phát triển, nghiên cứu, học tập và mục đích phi thương mại khác; không được dùng thương mại** (giấy phép mở mã nguồn nhưng không phải mã nguồn mở theo OSI).
 Các thành phần bên thứ ba giữ nguyên giấy phép riêng và bạn phải tự tuân thủ: Ultralytics YOLO (AGPL-3.0, có điều kiện khi phân phối hoặc cung cấp dịch vụ qua mạng),
 mô hình giao thông Việt Nam danny2507/vn-vehicle-yolo11n (Apache-2.0), NAFNet (mã MIT; trọng số huấn luyện trên GoPro, kiểm tra điều khoản), Real-ESRGAN (BSD-3),
 fast-alpr / fast-plate-ocr / open-image-models (MIT), RapidOCR (Apache-2.0), OpenCV, PyTorch, ONNX Runtime, FastAPI.

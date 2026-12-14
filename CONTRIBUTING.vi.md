@@ -6,7 +6,7 @@ Cảm ơn bạn đã giúp sức. VNTraffic được chia module để nhiều n
 
 ## Trước khi bắt đầu
 
-1. Đọc [README](README.vi.md) và [LICENSE](LICENSE) (PolyForm Noncommercial 1.0.0: miễn phí cho phát triển và mục đích phi thương mại, cấm thương mại).
+1. Đọc [README](README.vi.md) và [LICENSE](LICENSE.md) (PolyForm Noncommercial 1.0.0: miễn phí cho phát triển và mục đích phi thương mại, cấm thương mại).
 2. Việc lớn hơn một sửa nhỏ: mở issue hoặc Discussion trước để không ai làm trùng. Muốn nhận việc nào thì bình luận "Em nhận" trên issue đó.
 3. Không đăng video, ảnh, log có biển số thật, khuôn mặt hay dữ liệu cá nhân. Hãy làm mờ hoặc mô tả bằng lời.
 

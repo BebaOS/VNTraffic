@@ -6,7 +6,7 @@ Thanks for helping. VNTraffic is built so that many people can work on different
 
 ## Before you start
 
-1. Read the [README](README.md) and the [LICENSE](LICENSE) (PolyForm Noncommercial 1.0.0: free for development and noncommercial use, no commercial use).
+1. Read the [README](README.md) and the [LICENSE](LICENSE.md) (PolyForm Noncommercial 1.0.0: free for development and noncommercial use, no commercial use).
 2. For anything bigger than a small fix, open an issue or a Discussion first so nobody builds the same thing twice. Comment "I take this" on an issue to claim it.
 3. Never post videos, images or logs that show real license plates, faces or other personal data. Blur them or describe the scene.
 

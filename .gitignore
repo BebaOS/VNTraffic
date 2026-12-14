@@ -1,7 +1,7 @@
 # Whitelist: only source code is published. Everything else (data, models, reports, notes, virtualenv) stays local.
 /*
 !/.gitignore
-!/LICENSE
+!/LICENSE.md
 !/README.md
 !/README.vi.md
 !/requirements.txt
