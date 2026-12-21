@@ -18,6 +18,7 @@ from __future__ import annotations
 import math
 import os
 import re
+import threading
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 
@@ -35,9 +36,10 @@ from .plates.reader import PlateReader, TextReader
 from .plates.restore import AdaptiveFrameEnhancer, FrameEnhancer, PlateRestorer
 from .signal import (RED, ManualSignal, RedLightRule, ScheduleSignal, SignalMonitor, StopLine, VisionSignal, parse_line, parse_point,
                      parse_schedule)
+from .speed import FOV_TRIES, SpeedEstimator
 from .taxonomy import VehicleClass
 from .tracks import TrackBook, VehicleTrack
-from .utils import strip_accents
+from .utils import safe_err, strip_accents
 
 REFINE_EVERY = 5      # cứ ngần ấy frame (so le theo ID) tinh chỉnh loại xe 1 lần
 
@@ -64,6 +66,10 @@ class VehicleView:
     @property
     def red_light(self): return self.track.red_light
     @property
+    def speed(self): return self.track.speed
+    @property
+    def speeding(self): return self.track.speeding
+    @property
     def body_plate(self): return self.track.plate.body_best()[0]
     @property
     def wrong_way(self): return self.track.wrong_way
@@ -82,7 +88,7 @@ class VehicleView:
 class TrafficAnalyzer:
     def __init__(self, options: AnalyzerOptions, detector: VehicleDetector, reader: PlateReader | None = None,
                  refiner: ClassRefiner | None = None, restorer: PlateRestorer | None = None,
-                 line: CountingLine | None = None, body_reader: TextReader | None = None, flow: FlowRule | None = None):
+                 line: CountingLine | None = None, body_reader: TextReader | None = None, flow: FlowRule | None = None, fov_estimator=None):
         self.opt, self.detector, self.reader, self.refiner = options, detector, reader, refiner
         self.body_reader = body_reader
         self.decoder = PlateDecoder(reader.alphabet, reader.slots, reader.pad) if reader is not None and reader.alphabet else None
@@ -97,6 +103,12 @@ class TrafficAnalyzer:
         self._cross_done: Counter = Counter()    # lượt qua vạch của các xe đã chốt, khoá (tên loại cuối cùng, chiều)
         self._wrong_done: Counter = Counter()    # xe đi ngược chiều đã chốt, khoá tên loại cuối cùng
         self._red_done: Counter = Counter()      # xe vượt đèn đỏ đã chốt
+        self._speed_done: Counter = Counter()    # xe quá tốc độ đã chốt
+        self.speed = SpeedEstimator(options.speed_limits, options.fov) if options.speed else None
+        self.fov_estimator = fov_estimator       # gọi với khung hình, trả về góc nhìn (độ); None thì dùng số nhập tay hoặc giả định
+        self.fov_async = False                   # web bật: đo ở luồng riêng, không giữ khoá suy luận chung làm đứng mọi nguồn
+        self._fov_job: threading.Thread | None = None
+        self._fov_out: tuple | None = None       # (góc đo được, lỗi) chờ luồng xử lý nhận
         self.signal_cfg = {'light': options.light, 'line': options.stop_line, 'schedule': options.light_schedule, 'manual': ''}
         self.rule: RedLightRule | None = None
         self._rule_key = None                    # (rộng, cao, phiên bản cấu hình) của luật đang dùng
@@ -122,6 +134,15 @@ class TrafficAnalyzer:
         c = Counter(dict.copy(self._red_done))
         for tr in list(self.book.tracks.values()):
             if tr.red_light and tr.confirmed:
+                c[tr.vclass.name] += 1
+        return c
+
+    @property
+    def speeders(self) -> Counter:
+        """Tên loại thành số xe quá tốc độ (đã chốt + còn trong sổ theo dõi)."""
+        c = Counter(dict.copy(self._speed_done))
+        for tr in list(self.book.tracks.values()):
+            if tr.speeding and tr.confirmed:
                 c[tr.vclass.name] += 1
         return c
 
@@ -167,6 +188,8 @@ class TrafficAnalyzer:
     def process(self, frame: np.ndarray, t: float) -> list[VehicleView]:
         self.frame_idx += 1
         h, w = frame.shape[:2]
+        if self.speed is not None:
+            self._measure_fov(frame)
         if self.opt.redlight:
             key = (w, h, self._cfg_ver)                       # đọc phiên bản TRƯỚC cấu hình: cấu hình mới hơn phiên bản thì khung sau tự dựng lại
             if self._rule_key != key:
@@ -195,6 +218,7 @@ class TrafficAnalyzer:
             tr.move(((d.box[0] + d.box[2]) / 2, d.box[3]), d.box[3] - d.box[1])
             self._judge_flow(tr, frame, d.box)
             self._judge_red(tr, frame, d.box, t)
+            self._judge_speed(tr, frame, d.box, t)
             self._assign_plates(frame, tr, d.box, owners.get(d.track_id, []))
             self._read_body(frame, tr, d.box)
             best, conf, _ = tr.plate.best(tr.vclass.plate_style)
@@ -253,24 +277,82 @@ class TrafficAnalyzer:
                 self._save_red_evidence(frame, tr, box, t)
 
     def _save_red_evidence(self, frame, tr, box, t: float) -> None:
-        os.makedirs(self.opt.plate_dir, exist_ok=True)
         scene = frame.copy()
         (ax, ay), (bx, by) = self.rule.line.points()
         cv2.line(scene, (ax, ay), (bx, by), (0, 0, 255), max(2, frame.shape[1] // 400))
-        cv2.rectangle(scene, (box[0], box[1]), (box[2], box[3]), (255, 0, 255), max(3, frame.shape[1] // 300))
-        cv2.putText(scene, f"VUOT DEN DO  t={t:.1f}s  ID {tr.tid}", (10, 30 + frame.shape[1] // 100), cv2.FONT_HERSHEY_SIMPLEX,
-                    max(0.7, frame.shape[1] / 1600), (255, 0, 255), 2)
+        ps = tr.plate
+        ps.red_scene, ps.red_image = self._save_evidence(frame, scene, tr, box, f"VUOT DEN DO  t={t:.1f}s  ID {tr.tid}", (255, 0, 255), 'dendo')
+
+    def _save_evidence(self, frame, scene, tr, box, text: str, color, tag: str) -> tuple[str, str | None]:
+        """Ảnh toàn cảnh (khung xe + dòng chữ) và ảnh cắt xe làm bằng chứng. Trả về (đường dẫn cảnh, đường dẫn xe)."""
+        os.makedirs(self.opt.plate_dir, exist_ok=True)
+        cv2.rectangle(scene, (box[0], box[1]), (box[2], box[3]), color, max(3, frame.shape[1] // 300))
+        scale, y = max(0.7, frame.shape[1] / 1600), max(30 + frame.shape[1] // 100, frame.shape[0] // 9)   # dưới dòng giờ camera
+        (tw, th), _ = cv2.getTextSize(text, cv2.FONT_HERSHEY_SIMPLEX, scale, 2)
+        cv2.rectangle(scene, (4, y - th - 8), (16 + tw, y + 10), (0, 0, 0), -1)          # nền đen: chữ đọc được trên mọi cảnh
+        cv2.putText(scene, text, (10, y), cv2.FONT_HERSHEY_SIMPLEX, scale, color, 2)
         s = min(1.0, 1280 / scene.shape[1])
         if s < 1:
             scene = cv2.resize(scene, None, fx=s, fy=s, interpolation=cv2.INTER_AREA)
-        ps = tr.plate
-        ps.red_scene = os.path.join(self.opt.plate_dir, f"id{tr.tid}_dendo_canh.jpg")
-        write_jpeg(ps.red_scene, scene, 88)
-        car = self._vehicle_crop(frame, box)
+        scene_path = os.path.join(self.opt.plate_dir, f"id{tr.tid}_{tag}_canh.jpg")
+        write_jpeg(scene_path, scene, 88)
+        car, car_path = self._vehicle_crop(frame, box), None
         if car.size:
-            ps.red_image = os.path.join(self.opt.plate_dir, f"id{tr.tid}_dendo_xe.jpg")
-            write_jpeg(ps.red_image, car, 90)
-        ps.version += 1
+            car_path = os.path.join(self.opt.plate_dir, f"id{tr.tid}_{tag}_xe.jpg")
+            write_jpeg(car_path, car, 90)
+        tr.plate.version += 1
+        return scene_path, car_path
+
+    # ---------- tốc độ ----------
+    def _measure_fov(self, frame) -> None:
+        """Đo góc nhìn vài lần lúc đầu. Model đo mất vài giây (lần đầu còn tải trọng số) nên web chạy nó ở luồng riêng."""
+        s = self.speed
+        if self._fov_job is not None:
+            if self._fov_job.is_alive():
+                return
+            self._fov_job = None
+        self._take_fov()
+        if self.fov_estimator is None:
+            s.awaiting_fov = False
+            return
+        s.awaiting_fov = s.auto and not s.fov_samples and s.fov_tries < FOV_TRIES
+        if not s.needs_fov(self.frame_idx) or frame[::16, ::16].std() < 12:      # khung đen hoặc xám đặc: đo ra số vô nghĩa
+            return
+        if self.fov_async:
+            self._fov_job = threading.Thread(target=self._run_fov, args=(self.fov_estimator, frame.copy()), daemon=True)
+            self._fov_job.start()
+        else:
+            self._run_fov(self.fov_estimator, frame)
+            self._take_fov()
+
+    def _run_fov(self, estimator, frame) -> None:
+        try:
+            self._fov_out = (estimator(frame), None)
+        except Exception as e:
+            self._fov_out = (None, safe_err(e))
+
+    def _take_fov(self) -> None:
+        if self._fov_out is None:
+            return
+        (value, error), self._fov_out = self._fov_out, None
+        if error is not None:                   # không tải được model, hết bộ nhớ...: vẫn chạy tiếp, chỉ không tự đo nữa
+            print(f"[WARN] Không tự đo được góc nhìn camera ({error}): dùng góc giả định, hãy nhập tay nếu biết")
+            self.fov_estimator, self.speed.awaiting_fov = None, False
+            return
+        self.speed.add_fov(value, self.frame_idx)
+        self.speed.awaiting_fov = self.speed.auto and not self.speed.fov_samples and self.speed.fov_tries < FOV_TRIES
+
+    def _judge_speed(self, tr: VehicleTrack, frame, box, t: float) -> None:
+        """Đo tốc độ (ước lượng, tự hiệu chỉnh); xe vượt giới hạn của loại đó đủ lâu thì CHỤP."""
+        if self.speed is None:
+            return
+        key = tr.vclass.key
+        if self.speed.update(tr, key, box, t, frame.shape[1], frame.shape[0]) is None or not self.speed.judge(tr, key, t):
+            return
+        self.stats['qua_toc_do'] += 1
+        if self.opt.plate_dir:
+            text = f"QUA TOC DO ~{tr.speed_hit:.0f} km/h (gioi han {tr.speed_limit})  t={t:.1f}s  ID {tr.tid}"
+            tr.plate.speed_scene, tr.plate.speed_image = self._save_evidence(frame, frame.copy(), tr, box, text, (0, 80, 255), 'tocdo')
 
     # ---------- số sơn trên thùng xe tải ----------
     def _read_body(self, frame, tr: VehicleTrack, box) -> None:
@@ -457,6 +539,8 @@ class TrafficAnalyzer:
                 self._wrong_done[tr.vclass.name] += 1
             if tr.red_light:
                 self._red_done[tr.vclass.name] += 1
+            if tr.speeding:
+                self._speed_done[tr.vclass.name] += 1
         return done
 
     def draw(self, frame: np.ndarray, views: list[VehicleView]) -> np.ndarray:
@@ -474,8 +558,27 @@ class TrafficAnalyzer:
         for v in views:
             x1, y1, x2, y2 = v.box
             color = (255, 0, 255) if v.red_light else (0, 0, 255) if v.wrong_way else v.vclass.color
-            cv2.rectangle(frame, (x1, y1), (x2, y2), color, 4 if (v.wrong_way or v.red_light) else 2)
+            if v.speeding and not (v.red_light or v.wrong_way):
+                color = (0, 80, 255)
+            cv2.rectangle(frame, (x1, y1), (x2, y2), color, 4 if (v.wrong_way or v.red_light or v.speeding) else 2)
             label = (f"{v.track_id} {strip_accents(v.vclass.name)}" + (f" {v.plate or v.body_plate}" if (v.plate or v.body_plate) else '')
                      + (' NGUOC CHIEU' if v.wrong_way else '') + (' VUOT DEN DO' if v.red_light else ''))
-            cv2.putText(frame, label, (x1, max(12, y1 - 6)), cv2.FONT_HERSHEY_SIMPLEX, 0.45, color, 1)
+            if self.speed is None:
+                cv2.putText(frame, label, (x1, max(12, y1 - 6)), cv2.FONT_HERSHEY_SIMPLEX, 0.45, color, 1)
+            else:
+                self._draw_speed_tag(frame, v, label, color)
         return frame
+
+    def _draw_speed_tag(self, frame, v: VehicleView, label: str, color) -> None:
+        """Nhãn có nền, cỡ chữ theo bề ngang khung (web thu về 960 px vẫn đọc được tốc độ)."""
+        k = max(1.0, frame.shape[1] / 960)
+        if v.speed is not None:
+            label += f" ~{v.speed:.0f} km/h"
+        if v.speeding:                  # ghi cả số lúc vượt: xe đã chậm lại thì nhãn không gây hiểu nhầm
+            label += f" (DA VUOT {v.track.speed_hit:.0f}/{v.track.speed_limit})"
+        scale, thick = 0.4 * k, max(1, round(k))
+        (tw, th), _ = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, scale, thick)
+        x, y = v.box[0], max(th + 6, v.box[1] - 4)
+        cv2.rectangle(frame, (x, y - th - 4), (x + tw + 4, y + 3), color, -1)
+        dark = 0.114 * color[0] + 0.587 * color[1] + 0.299 * color[2] > 140
+        cv2.putText(frame, label, (x + 2, y - 1), cv2.FONT_HERSHEY_SIMPLEX, scale, (0, 0, 0) if dark else (255, 255, 255), thick, cv2.LINE_AA)

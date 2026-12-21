@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import threading
 
+from .camera import FovEstimator
 from .config import AnalyzerOptions
 from .detection import Oiv7Refiner, VehicleDetector, get_device, make_detector
 from .plates.reader import FastAlprReader, PlateReader, RapidTextReader, TextReader
@@ -40,6 +41,15 @@ class ModelHub:
                 print("[WARN] Chưa cài rapidocr-onnxruntime: tắt đọc số sơn trên thùng xe tải (pip install rapidocr-onnxruntime)")
                 return None
         return self._get('body', make)
+
+    def fov_estimator(self) -> FovEstimator | None:
+        """Đo góc nhìn camera. Chưa cài geocalib thì trả None (in cảnh báo), đo tốc độ vẫn chạy với góc giả định hoặc nhập tay."""
+        def make():
+            if FovEstimator.available():
+                return FovEstimator(self.device)
+            print("[WARN] Chưa cài geocalib: không tự đo được góc nhìn camera (pip install -r requirements.txt, hoặc nhập góc nhìn)")
+            return None
+        return self._get('fov', make)
 
     def refiner(self) -> Oiv7Refiner:
         return self._get('refiner', lambda: Oiv7Refiner(self.device))

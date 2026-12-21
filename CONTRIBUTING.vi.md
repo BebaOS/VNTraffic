@@ -52,7 +52,7 @@ Mỗi module có nhãn `mod:...` trên issue và pull request, và người duy�
 | `mod:detection` | `detection.py`, `taxonomy.py`, `trackers/dense.yaml` | Bộ phát hiện xe, theo dõi, ánh xạ loại xe |
 | `mod:plates` | `plates/reader.py`, `plates/decoder.py`, `plates/normalizer.py` | OCR biển số, giải mã xác suất, luật biển Việt Nam, số sơn trên thùng xe tải |
 | `mod:restore` | `plates/restore.py` | Làm nét khung hình và ảnh biển, khử mờ, ghép nhiều khung |
-| `mod:violations` | `direction.py`, `signal.py`, `geometry.py` | Vạch đếm, luật đi ngược chiều, đèn tín hiệu và luật vượt đèn đỏ |
+| `mod:violations` | `direction.py`, `signal.py`, `geometry.py`, `speed.py`, `camera.py` | Vạch đếm, luật đi ngược chiều, vượt đèn đỏ, đo tốc độ và giới hạn |
 | `mod:sources` | `sources.py`, `media.py` | File, RTSP, link, tải lên, chuyển mã |
 | `mod:web` | `web/` | Máy chủ FastAPI, bảo mật, giao diện web |
 | `mod:core` | `analyzer.py`, `tracks.py`, `storage.py`, `models.py`, `config.py`, `batch.py`, `run.py` | Ghép nối, trạng thái từng xe, CSV, tải model, dòng lệnh |

@@ -188,10 +188,12 @@ def create_app(hub: Hub, auth: tuple[str, str] | None = None, allow_any_file: bo
         return {'device': str(hub.models.device), 'sources': hub.status(), 'stats': hub.stats(),
                 'samples': [Path(p).name for p in hub.demo_sources(99)]}
 
-    def parse_options(detector, enhance, plates, refine, deblur, ai_sr, imgsz=0, flow='off', body_number=True, redlight=False):
+    def parse_options(detector, enhance, plates, refine, deblur, ai_sr, imgsz=0, flow='off', body_number=True, redlight=False,
+                      speed=False, speed_limits=None, fov=None):
         try:
             return hub.options_for(detector=detector, enhance=enhance, plates=plates, refine=refine,
-                                   deblur=deblur, ai_sr=ai_sr, imgsz=imgsz, flow=flow, body_number=body_number, redlight=redlight)
+                                   deblur=deblur, ai_sr=ai_sr, imgsz=imgsz, flow=flow, body_number=body_number, redlight=redlight,
+                                   speed=speed, speed_limits=speed_limits, fov=fov)
         except ValueError as e:
             raise HTTPException(400, str(e))
 
@@ -199,7 +201,8 @@ def create_app(hub: Hub, auth: tuple[str, str] | None = None, allow_any_file: bo
     def add_sources(value: str = Form(...), name: str = Form(''), realtime: bool = Form(False), loop: bool = Form(False),
                     detector: str = Form('vn'), enhance: str = Form('auto'), plates: bool = Form(True),
                     refine: bool = Form(False), deblur: bool = Form(False), ai_sr: bool = Form(False), imgsz: int = Form(0),
-                    flow: str = Form('off'), body_number: bool = Form(True), redlight: bool = Form(False)):
+                    flow: str = Form('off'), body_number: bool = Form(True), redlight: bool = Form(False),
+             speed: bool = Form(False), speed_limits: str | None = Form(None, max_length=200), fov: float | None = Form(None)):
         """Mỗi dòng 1 nguồn: số webcam, đường dẫn file trong data/, link rtsp/http(s)/trang video."""
         lines = [v.strip() for v in value.splitlines() if v.strip()]
         if not lines:
@@ -207,7 +210,8 @@ def create_app(hub: Hub, auth: tuple[str, str] | None = None, allow_any_file: bo
         added, errors = [], []
         for v in lines[:config.MAX_SOURCES]:
             try:
-                o = parse_options(detector, enhance, plates, refine, deblur, ai_sr, imgsz, flow, body_number, redlight)
+                o = parse_options(detector, enhance, plates, refine, deblur, ai_sr, imgsz, flow, body_number, redlight,
+                                  speed, speed_limits, fov)
                 added.append(hub.add_source(v, name if len(lines) == 1 else '', realtime, loop, o, allow_any_file).info())
             except ValueError as e:
                 errors.append({'nguon': mask_url(v)[:80], 'loi': safe_err(e)})
@@ -217,7 +221,8 @@ def create_app(hub: Hub, auth: tuple[str, str] | None = None, allow_any_file: bo
     def upload(files: list[UploadFile] = File(...), realtime: bool = Form(False), loop: bool = Form(False),
                detector: str = Form('vn'), enhance: str = Form('auto'), plates: bool = Form(True),
                refine: bool = Form(False), deblur: bool = Form(False), ai_sr: bool = Form(False), imgsz: int = Form(0),
-                    flow: str = Form('off'), body_number: bool = Form(True), redlight: bool = Form(False)):
+                    flow: str = Form('off'), body_number: bool = Form(True), redlight: bool = Form(False),
+             speed: bool = Form(False), speed_limits: str | None = Form(None, max_length=200), fov: float | None = Form(None)):
         added, errors, too_big = [], [], False
         for f in files[:config.MAX_SOURCES]:
             fname = f.filename or 'video'
@@ -229,7 +234,8 @@ def create_app(hub: Hub, auth: tuple[str, str] | None = None, allow_any_file: bo
             try:
                 save_upload(f, path, max_bytes)
                 path = hub.ingest.ensure_readable(path)
-                o = parse_options(detector, enhance, plates, refine, deblur, ai_sr, imgsz, flow, body_number, redlight)
+                o = parse_options(detector, enhance, plates, refine, deblur, ai_sr, imgsz, flow, body_number, redlight,
+                                  speed, speed_limits, fov)
                 added.append(hub.add_source(str(path), fname, realtime, loop, o, True).info())
             except HTTPException as e:
                 path.unlink(missing_ok=True)
@@ -245,12 +251,14 @@ def create_app(hub: Hub, auth: tuple[str, str] | None = None, allow_any_file: bo
     @app.post('/api/demo')
     def demo(n: int = Form(4), realtime: bool = Form(True), detector: str = Form('vn'), enhance: str = Form('auto'), plates: bool = Form(True),
              refine: bool = Form(False), deblur: bool = Form(False), ai_sr: bool = Form(False), imgsz: int = Form(0),
-                    flow: str = Form('off'), body_number: bool = Form(True), redlight: bool = Form(False)):
+                    flow: str = Form('off'), body_number: bool = Form(True), redlight: bool = Form(False),
+             speed: bool = Form(False), speed_limits: str | None = Form(None, max_length=200), fov: float | None = Form(None)):
         """Thêm video mẫu phát lặp như camera (khi chưa có RTSP)."""
         added, errors = [], []
         for p in hub.demo_sources(max(1, min(n, config.MAX_SOURCES))):
             try:
-                o = parse_options(detector, enhance, plates, refine, deblur, ai_sr, imgsz, flow, body_number, redlight)
+                o = parse_options(detector, enhance, plates, refine, deblur, ai_sr, imgsz, flow, body_number, redlight,
+                                  speed, speed_limits, fov)
                 added.append(hub.add_source(p, '', realtime, True, o, allow_any_file).info())
             except ValueError as e:
                 errors.append({'nguon': Path(p).name, 'loi': str(e)})
@@ -277,6 +285,24 @@ def create_app(hub: Hub, auth: tuple[str, str] | None = None, allow_any_file: bo
             raise HTTPException(400, str(e))
         return {'ok': True, 'cau_hinh': dict(a.signal_cfg)}
 
+    @app.post('/api/sources/{sid}/speed')
+    def set_speed(sid: int, limits: str | None = Form(None, max_length=200), fov: float | None = Form(None)):
+        """Đổi giới hạn tốc độ theo loại xe và góc nhìn camera của 1 nguồn đang chạy. limits="-" là bỏ mọi giới hạn."""
+        with hub.lock:
+            w = hub.workers.get(sid)
+        if w is None:
+            raise HTTPException(404, "Không có nguồn này")
+        a = getattr(w, 'analyzer', None)
+        if a is None:
+            raise HTTPException(409, "Nguồn chưa sẵn sàng, thử lại sau vài giây")
+        if a.speed is None:
+            raise HTTPException(400, "Nguồn này chưa bật kiểm soát tốc độ")
+        try:
+            a.speed.configure('' if limits == '-' else limits, fov)
+        except ValueError:
+            raise HTTPException(400, "Giới hạn phải là số nguyên từ 5 đến 150 km/h; góc nhìn là 0 (tự đo) hoặc từ 10 đến 130 độ")
+        return {'ok': True, 'gioi_han': dict(a.speed.limits), 'fov': 0 if a.speed.auto else a.speed.fov}
+
     @app.delete('/api/sources/{sid}')
     def remove(sid: int):
         try:
@@ -302,7 +328,7 @@ def create_app(hub: Hub, auth: tuple[str, str] | None = None, allow_any_file: bo
     def plates_csv():
         with hub.lock:
             rows = [dict(p) for p in hub.plates.values()]
-        cols = ['time', 'source', 'track_id', 'loai', 'bien_so', 'conf', 'ocr_tho', 'rong_px', 'so_lan_thay', 'fused_n', 'bien_thung', 'bien_thung_conf', 'nguoc_chieu', 'vuot_den_do', 'thoi_diem_vuot_s']
+        cols = ['time', 'source', 'track_id', 'loai', 'bien_so', 'conf', 'ocr_tho', 'rong_px', 'so_lan_thay', 'fused_n', 'bien_thung', 'bien_thung_conf', 'nguoc_chieu', 'vuot_den_do', 'thoi_diem_vuot_s', 'toc_do', 'qua_toc_do', 'toc_do_luc_vuot', 'gioi_han']
         buf = io.StringIO()
         w = csv.writer(buf)
         w.writerow(cols)

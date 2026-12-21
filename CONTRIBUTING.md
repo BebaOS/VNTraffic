@@ -52,7 +52,7 @@ Each module has a label (`mod:...`) on issues and pull requests and a reviewer i
 | `mod:detection` | `detection.py`, `taxonomy.py`, `trackers/dense.yaml` | Vehicle detectors, tracking, class mapping |
 | `mod:plates` | `plates/reader.py`, `plates/decoder.py`, `plates/normalizer.py` | Plate OCR, probability decoding, Vietnamese plate rules, painted truck numbers |
 | `mod:restore` | `plates/restore.py` | Frame and plate image enhancement, deblur, multi-frame fusion |
-| `mod:violations` | `direction.py`, `signal.py`, `geometry.py` | Counting lines, wrong-way rule, traffic light and red-light rule |
+| `mod:violations` | `direction.py`, `signal.py`, `geometry.py`, `speed.py`, `camera.py` | Counting lines, wrong-way rule, red-light rule, speed estimation and limits |
 | `mod:sources` | `sources.py`, `media.py` | Files, RTSP, links, uploads, transcoding |
 | `mod:web` | `web/` | FastAPI server, security, web UI |
 | `mod:core` | `analyzer.py`, `tracks.py`, `storage.py`, `models.py`, `config.py`, `batch.py`, `run.py` | Wiring, per-vehicle state, CSV, model download, command line |

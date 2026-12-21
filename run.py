@@ -15,7 +15,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 
 def add_options(p: argparse.ArgumentParser) -> None:
-    p.add_argument('--detector', choices=['coco', 'vn'], default='vn', help="vn: model giao thông Việt Nam (mặc định, phát hiện xe máy tốt hơn nhiều) | coco: 5 lớp COCO")
+    p.add_argument('--detector', choices=['vn', 'coco', 'coco26'], default='vn', help="vn: model giao thông Việt Nam (mặc định, phát hiện xe máy tốt hơn nhiều) | coco: YOLOv8n COCO | coco26: YOLO26n COCO")
     p.add_argument('--refine', action='store_true', help="tinh chỉnh loại xe (taxi, xe van, xe cứu thương) bằng Open Images")
     p.add_argument('--no-plates', action='store_true', help="chỉ đếm/phân loại xe, không đọc biển")
     p.add_argument('--enhance', choices=['off', 'auto', 'on'], default='auto',
@@ -31,6 +31,10 @@ def add_options(p: argparse.ArgumentParser) -> None:
     p.add_argument('--red-schedule', default='', help="lịch đèn đỏ theo giây của video, vd. 0-35,60-95 (khi camera không thấy đèn)")
     p.add_argument('--flow', choices=['off', 'auto', 'down', 'up', 'left', 'right'], default='off',
                    help="chiều đúng của đường để bắt xe đi ngược: auto (tự học chiều chủ đạo) | down | up | left | right (theo khung hình) | off")
+    p.add_argument('--speed', action='store_true', help="đo tốc độ (ước lượng, tự hiệu chỉnh, không cần vẽ vạch) và chụp xe quá giới hạn")
+    p.add_argument('--speed-limits', default='motorbike=40,car=50,van=50,truck=50,bus=50',
+                   help="giới hạn km/h theo loại: motorbike, car, van, truck, bus, bicycle (bỏ 1 loại là không xét loại đó)")
+    p.add_argument('--fov', type=float, default=0.0, help="góc nhìn của camera theo cạnh dài, độ (10 đến 130); 0 (mặc định) là tự đo từ ảnh")
     p.add_argument('--imgsz', type=int, choices=[640, 960, 1280], default=None, help="cỡ ảnh suy luận: 640 nhanh, 1280 chính xác nhất (mặc định tự chọn theo model)")
 
 
@@ -39,7 +43,17 @@ def options_from(a):
     return AnalyzerOptions(detector=a.detector, refine=a.refine, plates=not a.no_plates, enhance=a.enhance,
                            deblur=a.deblur, ai_sr=a.ai_sr, ocr_every=max(1, a.ocr_every), imgsz=a.imgsz,
                            body_number=not a.no_body_number, plate_tta=a.plate_tta, flow=a.flow,
-                           redlight=a.redlight, light=a.light, stop_line=a.stopline, light_schedule=a.red_schedule)
+                           redlight=a.redlight, light=a.light, stop_line=a.stopline, light_schedule=a.red_schedule,
+                           speed=a.speed, speed_limits=a.speed_limits, fov=a.fov)
+
+
+def check_speed(ap, a) -> None:
+    from vntraffic.speed import check_fov, parse_limits
+    try:
+        parse_limits(a.speed_limits)
+        check_fov(a.fov)
+    except ValueError as e:
+        ap.error(str(e))
 
 
 def check_redlight(ap, a) -> None:
@@ -81,6 +95,7 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
     if args.cmd == 'analyze':
         check_redlight(ap, args)
+    check_speed(ap, args)
     if args.cmd == 'web':
         from vntraffic.web.app import serve
         return serve(args, options_from(args))

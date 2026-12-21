@@ -1,8 +1,10 @@
 # Python 3.12. Cài: python -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
-ultralytics>=8.3        # YOLO + ByteTrack (kéo theo torch, torchvision)
+torch>=2.6,<2.16        # 2.16 bỏ torch.jit.script nên GeoCalib không nạp được
+ultralytics>=8.4        # YOLO (kể cả YOLO26) + ByteTrack (kéo theo torch, torchvision)
 opencv-python>=4.10     # đọc video/camera, xử lý ảnh (cần cả opencv-contrib nếu muốn dùng thêm module)
 numpy>=1.26
 lap>=0.5.12             # ByteTrack
+geocalib @ git+https://github.com/cvg/GeoCalib.git@1dedb29f94fc11b896c5f572005978aeebccd67f   # tự đo góc nhìn camera cho kiểm soát tốc độ (cần git)
 onnxruntime>=1.18       # NAFNet khử mờ + fast-alpr
 fast-alpr>=0.3          # đọc biển số (YOLOv9 + CCT OCR)
 rapidocr-onnxruntime>=1.4  # đọc số biển sơn trên thùng xe tải (PP-OCR, Apache-2.0, model nằm sẵn trong gói)

@@ -17,8 +17,43 @@ function opts() {
     detector: $('o-detector').value, enhance: $('o-enhance').value, imgsz: $('o-imgsz').value,
     plates: $('o-plates').checked, body_number: $('o-body').checked, flow: $('o-flow').value, redlight: $('o-redlight').checked, refine: $('o-refine').checked, deblur: $('o-deblur').checked, ai_sr: $('o-ai').checked,
     loop: $('o-loop').checked, realtime: $('o-rt').checked,
+    speed: $('o-speed').checked, speed_limits: globalSpeed.limits(), fov: globalSpeed.fov(),
   };
 }
+/* Giới hạn tốc độ theo loại xe (km/h, để trống là không xét) và góc nhìn camera */
+const SPEED_KEYS = [['motorbike', 'Xe máy', 40], ['car', 'Ô tô con, taxi', 50], ['van', 'Van, tải nhẹ', 50], ['truck', 'Xe tải', 50], ['bus', 'Xe khách, buýt', 50], ['bicycle', 'Xe đạp', '']];
+function speedFields() {
+  const num = (value, min, max) => el('input', { type: 'number', class: 'num', min, max, value });
+  const inputs = SPEED_KEYS.map(([key, name, def]) => ({ key, input: num(def, 5, 150), name }));
+  const fovInput = num('', 10, 130);
+  fovInput.placeholder = 'tự đo';
+  const nodes = [...inputs.map((i) => el('label', {}, [i.name, i.input])), el('label', {}, ['Góc nhìn camera (độ, để trống là tự đo)', fovInput])];
+  return {
+    nodes,
+    limits: () => inputs.filter((i) => i.input.value.trim()).map((i) => i.key + '=' + i.input.value.trim()).join(',') || 'motorbike=',
+    fov: () => fovInput.value.trim() || '0',
+    fill: (limits, fov) => { inputs.forEach((i) => { i.input.value = limits[i.key] ?? ''; }); fovInput.value = fov || ''; },
+  };
+}
+const globalSpeed = speedFields();
+$('o-speed-cfg').append(...globalSpeed.nodes);
+$('o-speed').addEventListener('change', () => $('o-speed-cfg').classList.toggle('hide', !$('o-speed').checked));
+function makeSpeedBar(t) {
+  const f = speedFields(), hint = el('span', { class: 'meta' });
+  const apply = el('button', { type: 'button', text: 'Áp dụng tốc độ' });
+  apply.addEventListener('click', async () => {
+    const body = new FormData();
+    body.append('limits', f.limits()); body.append('fov', f.fov());
+    try {
+      const r = await fetch('/api/sources/' + t.sid + '/speed', { method: 'POST', body, headers: WRITE });
+      const j = await r.json().catch(() => ({}));
+      hint.textContent = r.ok ? 'Đã lưu.' : (typeof j.detail === 'string' ? j.detail : 'Lỗi ' + r.status);
+    } catch (e) { hint.textContent = 'Không kết nối được máy chủ'; }
+  });
+  t.speedFields = f;
+  return el('div', { class: 'speed-cfg hide' }, [...f.nodes, apply, hint]);
+}
+
 function form(extra) {
   const f = new FormData();
   for (const [k, v] of Object.entries({ ...opts(), ...extra })) f.append(k, String(v));
@@ -150,7 +185,8 @@ function makeTile(s) {
   const rep = el('table', { class: 'rep' });
   const t = { img, rows: new Map(), alive: true, idle: false, sid: s.sid, mode: null, pts: [] };
   t.sig = makeSignalBar(t);
-  const root = el('div', { class: 'tile' }, [el('div', { class: 'tile-head' }, [nm, st, fps, x]), el('div', { class: 'screen' }, [img, t.guide]), t.sig, rep]);
+  t.spd = makeSpeedBar(t);
+  const root = el('div', { class: 'tile' }, [el('div', { class: 'tile-head' }, [nm, st, fps, x]), el('div', { class: 'screen' }, [img, t.guide]), t.sig, t.spd, rep]);
   Object.assign(t, { root, nm, st, fps, rep });
   x.addEventListener('click', async () => { await fetch('/api/sources/' + s.sid, { method: 'DELETE', headers: WRITE }); refresh(); });
   const loop = () => {
@@ -192,6 +228,14 @@ function updateTile(t, s) {
     keep.push(setRow(t, 'den', 'Đèn tín hiệu', s.den || 'chưa cấu hình: ' + (c.line ? '' : 'vẽ vạch dừng; ') + (c.light || c.schedule || c.manual ? '' : 'chọn vị trí đèn hoặc đặt lịch đỏ'),
       'Màu đèn nhận được và nguồn tín hiệu đang dùng (nhìn đèn, lịch, thủ công). Chỉ khi đèn đỏ và xe cắt vạch dừng theo chiều tiến mới tính vượt đèn đỏ.'));
     keep.push(setRow(t, 'red', 'Vượt đèn đỏ', kv(s.vuot_den_do)));
+  }
+  const sp = s.toc_do || {};
+  t.spd.classList.toggle('hide', !sp.gioi_han);
+  if (sp.gioi_han) {
+    if (!t.speedFilled) { t.speedFilled = true; t.speedFields.fill(sp.gioi_han, sp.fov); }    // chỉ điền 1 lần: không đè số đang gõ
+    keep.push(setRow(t, 'speed', 'Đo tốc độ', sp.trang_thai,
+      'Tự hiệu chỉnh từ kích thước xe nhìn thấy, không cần vẽ vạch. Số đo là ước lượng. Góc nhìn được tự đo từ ảnh; nếu biết thông số ống kính thì nhập vào ô Góc nhìn. Góc nhỏ hơn làm tốc độ ra xa, lại gần lớn lên.'));
+    keep.push(setRow(t, 'over', 'Quá tốc độ', kv(s.qua_toc_do)));
   }
   if (s.tuy_chon && s.tuy_chon.flow !== 'off') {
     keep.push(setRow(t, 'wrong', 'Đi ngược chiều', kv(s.nguoc_chieu) + (s.chieu_dung ? ' (chiều đúng: ' + s.chieu_dung + ')' : ''),
@@ -255,11 +299,12 @@ function renderPager(p) {                                                       
 }
 function plateCard(p) {
   const fig = (src, cap) => src ? el('figure', {}, [el('img', { src, alt: cap, loading: 'lazy' }), el('figcaption', { text: cap })]) : '';
-  const imgs = [fig(p.image, 'làm nét' + (p.fused_n > 1 ? ' (' + p.fused_n + ' khung)' : '')), fig(p.image_den_do_canh, 'cảnh vượt đèn đỏ'), fig(p.image_den_do_xe, 'xe vượt đèn'), fig(p.image_raw, 'gốc'), fig(p.image_thung, 'số sơn thùng'), fig(p.image_car, 'xe'), fig(p.image_ai, 'AI')].filter(Boolean);
+  const imgs = [fig(p.image, 'làm nét' + (p.fused_n > 1 ? ' (' + p.fused_n + ' khung)' : '')), fig(p.image_den_do_canh, 'cảnh vượt đèn đỏ'), fig(p.image_den_do_xe, 'xe vượt đèn'), fig(p.image_toc_do_canh, 'cảnh quá tốc độ'), fig(p.image_toc_do_xe, 'xe quá tốc độ'), fig(p.image_raw, 'gốc'), fig(p.image_thung, 'số sơn thùng'), fig(p.image_car, 'xe'), fig(p.image_ai, 'AI')].filter(Boolean);
   return el('div', { class: 'pc' }, [
     el('div', { class: p.bien_so || p.bien_thung ? 'pl' : 'pl none', text: p.bien_so || (p.bien_thung ? 'số thùng ' + p.bien_thung : 'chưa đọc được') }),
     p.nguoc_chieu ? el('div', { class: 'flag', text: 'Đi ngược chiều' }) : '',
     p.vuot_den_do ? el('div', { class: 'flag den', text: 'Vượt đèn đỏ' + (p.thoi_diem_vuot_s !== null ? ' lúc ' + p.thoi_diem_vuot_s + ' s' : '') }) : '',
+    p.qua_toc_do ? el('div', { class: 'flag speed', text: 'Quá tốc độ: khoảng ' + p.toc_do_luc_vuot + ' km/h, giới hạn ' + p.gioi_han }) : (p.toc_do != null ? el('div', { class: 'meta', text: 'Tốc độ khoảng ' + p.toc_do + ' km/h' }) : ''),
     el('div', { class: 'imgs' }, imgs),
     el('p', { class: 'meta', text: p.loai + ' - ' + p.source + ' - ID ' + p.track_id + ' - ' + p.time }),
     el('p', { class: 'meta', text: 'biển rộng ' + p.rong_px + ' px, thấy ' + p.so_lan_thay + ' lần' + (p.bien_so ? ', tin cậy ' + p.conf : '') + (p.ocr_tho ? ', OCR thô ' + p.ocr_tho : '') + (p.bien_thung && p.bien_so ? ', số sơn thùng ' + p.bien_thung + (p.bien_thung === p.bien_so ? ' (khớp biển)' : ' (khác biển)') : '') }),
@@ -270,7 +315,7 @@ async function refreshPlates() {
     const r = await fetch('/api/plates?page=' + pg.page + '&per_page=' + pg.per + '&sid=' + pg.sid);
     const p = await r.json();
     pg.page = p.page;
-    const sig = p.page + '|' + p.items.map((i) => i.sid + ':' + i.track_id + ':' + i.ver + ':' + i.bien_so + ':' + i.bien_thung + ':' + i.nguoc_chieu + ':' + i.vuot_den_do + ':' + i.loai).join(',');
+    const sig = p.page + '|' + p.items.map((i) => i.sid + ':' + i.track_id + ':' + i.ver + ':' + i.bien_so + ':' + i.bien_thung + ':' + i.nguoc_chieu + ':' + i.vuot_den_do + ':' + i.qua_toc_do + ':' + i.toc_do + ':' + i.loai).join(',');
     if (sig !== pg.sig) { pg.sig = sig; $('plates').replaceChildren(...p.items.map(plateCard)); }     // không dựng lại khi không đổi
     renderPager(p);
   } catch (e) { /* bỏ qua */ }

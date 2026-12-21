@@ -21,8 +21,10 @@ import cv2
 from .. import config
 from ..batch import build_analyzer
 from ..config import AnalyzerOptions
+from ..detection import DETECTORS
 from ..direction import FlowRule
 from ..signal import parse_line, parse_point, parse_schedule
+from ..speed import check_fov, parse_limits
 from ..geometry import CountingLine
 from ..media import LinkResolver, VideoIngest
 from ..models import ModelHub
@@ -95,15 +97,20 @@ class TrafficWorker(BaseWorker):
                   'nguoc_chieu': dict(a.wrong_ways) if a else {}, 'chieu_dung': a.flow.describe() if a and a.flow else '',
                   'vuot_den_do': dict(a.red_runs) if a else {}, 'den': self._signal_text(),
                   'den_cau_hinh': dict(a.signal_cfg) if a else {},
+                  'qua_toc_do': dict(a.speeders) if a else {}, 'toc_do': self._speed_info(),
                   'so_bien': len(self.read_ok), 'so_bien_chup': len(self.captured), 'bien_gan_nhat': self.last_plate,
                   'tang_net': getattr(getattr(a, 'frame_enhancer', None), 'last_report', None) or {},
                   'tuy_chon': {'detector': o.detector, 'imgsz': o.imgsz, 'refine': o.refine, 'plates': o.plates, 'enhance': o.enhance,
-                               'deblur': o.deblur, 'ai_sr': o.ai_sr, 'body_number': o.body_number, 'flow': o.flow, 'redlight': o.redlight}})
+                               'deblur': o.deblur, 'ai_sr': o.ai_sr, 'body_number': o.body_number, 'flow': o.flow, 'redlight': o.redlight, 'speed': o.speed}})
         return d
 
     def _signal_text(self) -> str:
         r = self.analyzer.rule if self.analyzer else None          # đọc 1 lần: luật có thể bị luồng khác đổi giữa hai lần đọc
         return r.monitor.describe() if r is not None else ''
+
+    def _speed_info(self) -> dict:
+        s = self.analyzer.speed if self.analyzer else None
+        return {'trang_thai': s.describe(), 'gioi_han': dict(s.limits), 'fov': 0 if s.auto else s.fov, 'goc_nhin': s.fov_text()} if s is not None else {}
 
     def _url(self, path, ver):
         return f"/out/{Path(path).resolve().relative_to(WEB_OUT.resolve()).as_posix()}?v={ver}" if path else None
@@ -123,6 +130,7 @@ class TrafficWorker(BaseWorker):
         try:
             self.options.plate_dir = self.out_dir / 'plates'
             self.analyzer = build_analyzer(self.hub.models, self.options)
+            self.analyzer.fov_async = True
         except BaseException as e:               # thiếu model / không tải được
             self.status, self.error = 'error', f"Lỗi khởi tạo mô hình: {safe_err(e)}"
             reader.cap.release()
@@ -140,7 +148,7 @@ class TrafficWorker(BaseWorker):
         finally:
             reader.stop()
             a = self.analyzer                    # nguồn đã dừng: nhả model nặng, chỉ giữ số liệu để hiển thị
-            a.detector = a.reader = a.refiner = None
+            a.detector = a.reader = a.refiner = a.fov_estimator = None
 
     def _process(self, reader) -> None:
         a, live = self.analyzer, self.live
@@ -182,7 +190,10 @@ class TrafficWorker(BaseWorker):
                         'bien_thung': v.body_plate or '', 'bien_thung_conf': round(ps.body_best()[1], 2),
                         'image_thung': self._url(ps.body_image, ps.version), 'nguoc_chieu': v.wrong_way,
                         'vuot_den_do': v.red_light, 'thoi_diem_vuot_s': round(v.track.red_t, 1) if v.track.red_t is not None else None,
-                        'image_den_do_canh': self._url(ps.red_scene, ps.version), 'image_den_do_xe': self._url(ps.red_image, ps.version)})
+                        'image_den_do_canh': self._url(ps.red_scene, ps.version), 'image_den_do_xe': self._url(ps.red_image, ps.version),
+                        'toc_do': round(v.speed) if v.speed is not None else None, 'qua_toc_do': v.speeding,
+                        'toc_do_luc_vuot': round(v.track.speed_hit) if v.speeding else None, 'gioi_han': v.track.speed_limit,
+                        'image_toc_do_canh': self._url(ps.speed_scene, ps.version), 'image_toc_do_xe': self._url(ps.speed_image, ps.version)})
                 fin = a.finished()
                 self.totals.update(tr.vclass.name for tr in fin)
                 sink.write(fin)
@@ -230,8 +241,10 @@ class Hub:
         for k, v in over.items():
             if v is not None:
                 setattr(o, k, v)
-        if o.detector not in ('coco', 'vn'):
-            raise ValueError("Detector phải là coco hoặc vn")
+        if o.detector not in DETECTORS:
+            raise ValueError(f"Detector phải là {', '.join(DETECTORS)}")
+        parse_limits(o.speed_limits)
+        check_fov(o.fov)
         if o.enhance not in ('off', 'auto', 'on'):
             raise ValueError("Tăng nét phải là off, auto hoặc on")
         o.flow = (o.flow or 'off').strip().lower()

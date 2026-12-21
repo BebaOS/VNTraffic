@@ -24,7 +24,8 @@ def build_analyzer(models: ModelHub, options: AnalyzerOptions, line: CountingLin
                            reader=models.reader() if options.plates else None,
                            body_reader=models.body_reader() if options.plates and options.body_number else None,
                            refiner=models.refiner() if options.refine else None,
-                           restorer=models.restorer(options), line=line)
+                           restorer=models.restorer(options), line=line,
+                           fov_estimator=models.fov_estimator() if options.speed else None)
 
 
 def run_one(source, options: AnalyzerOptions, models: ModelHub, out_root: Path = config.OUT_DIR, line_text: str = 'auto',
@@ -81,7 +82,9 @@ def run_one(source, options: AnalyzerOptions, models: ModelHub, out_root: Path =
                'so_bien_doc_duoc': sum(1 for r in recs if r['bien_so']),
                'so_bien_thung_doc_duoc': sum(1 for r in recs if r['bien_thung']),
                'nguoc_chieu': dict(analyzer.wrong_ways) if analyzer else {},
-               'vuot_den_do': dict(analyzer.red_runs) if analyzer else {}}
+               'vuot_den_do': dict(analyzer.red_runs) if analyzer else {},
+               'qua_toc_do': dict(analyzer.speeders) if analyzer else {},
+               'camera_uoc_luong': analyzer.speed.describe() if analyzer and analyzer.speed else ''}
     (out_dir).mkdir(parents=True, exist_ok=True)
     (out_dir / 'summary.json').write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding='utf-8')
     return summary

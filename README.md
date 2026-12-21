@@ -3,13 +3,31 @@
 **English** | [Tiếng Việt](README.vi.md)
 
 Multi-stream analysis of Vietnamese traffic video: recognises 9 vehicle types, counts vehicles crossing a line, flags wrong-way vehicles and red-light
-runners, reads license plates (including numbers painted on truck beds) and sharpens plate images. Written in Python with an object-oriented design
+runners, estimates vehicle speed against per-class limits, reads license plates (including numbers painted on truck beds) and sharpens plate images. Written in Python with an object-oriented design
 (abstract base classes, inheritance, dependency injection), with a multi-stream web UI (Vietnamese) and a command line.
 
-> **License:** [PolyForm Noncommercial 1.0.0](LICENSE.md). Free to use, modify and share for development, research, learning and other noncommercial purposes. **Commercial use is not allowed** (including production use in a business). For a commercial license, contact the author through this repository.
+> **License:** [PolyForm Noncommercial 1.0.0](LICENSE.md). Free to use, modify and share for research, learning, development and other noncommercial purposes. **Commercial use is prohibited**, including production use inside a business. Anyone with a commercial need must first get written confirmation from the copyright holder, Omnichannel Holdings LLC (see [Research use](#research-use-read-first)).
 
 This repository contains source code only. Sample videos and model weights are not included: models are downloaded on first run (about 320 MB, SHA-256
 verified, stored in `data/weights/`); put your own videos in `data/samples/`.
+
+## Research use (read first)
+
+- **Noncommercial only.** Research, teaching, learning and community development are allowed. Commercial use in any form (selling, paid services, production use in a business) is prohibited. If you or a partner of yours have a commercial need, open a [Discussion](https://github.com/BebaOS/VNTraffic/discussions) titled "Commercial license request" and wait for written confirmation from Omnichannel Holdings LLC before using it. Discussions are public: do not post confidential information.
+- **Community research is welcome.** Fork, adapt and share under the same license, and keep the `Required Notice` line of [LICENSE.md](LICENSE.md) in every copy.
+- **Third-party licenses still apply** (see [License](#license)). Ultralytics YOLO is AGPL-3.0.
+- **Personal data.** Process only footage you are allowed to process. Plates and images of vehicles and people are personal data; in Vietnam see the Law on Personal Data Protection 91/2025/QH15 (in force since 1 January 2026) and Decree 356/2025/ND-CP. Get the approvals your institution requires, restrict access, and blur plates and faces in papers, slides, datasets and issues.
+- **Retention.** The web server deletes its images and uploaded videos after 30 days (`--retention-days`). Command line results in `data/out/` are NOT deleted automatically: delete them yourself.
+- **Not evidence.** Counts, violations, plates and speeds are machine estimates that a person must check. Do not use them for enforcement or penalties.
+- **Report your setup** in publications: commit hash, detector, `--imgsz`, field of view, speed limits, and accuracy measured on your own ground truth. Cite the project with [CITATION.cff](CITATION.cff).
+
+## Requirements
+
+- Python 3.12 (64-bit) and Git (pip uses Git to install GeoCalib from a pinned commit).
+- About 1.5 GB of disk for Python packages, plus models downloaded on first use: about 320 MB, another 116 MB when speed control measures the field of view, and 5.5 MB for `--detector coco26`.
+- Internet on the first run. A CPU is enough; Apple MPS or an NVIDIA GPU is faster.
+- Optional: `ffmpeg` (unusual video formats) and `yt-dlp` (web page links).
+- A steady camera placed high, 1080p or better (plates need about 90 px of width).
 
 ## Quick start
 
@@ -22,7 +40,7 @@ python run.py web                                              # web UI: http://
 python run.py analyze --source path/to/video.mp4 --save-video  # command line, results in data/out/
 ```
 
-Useful options: `--detector vn|coco` (default `vn`, a model trained for dense Vietnamese motorbike traffic), `--imgsz 640|960|1280` (fast vs accurate),
+Useful options: `--detector vn|coco|coco26` (default `vn`, a model trained for dense Vietnamese motorbike traffic; `coco26` is YOLO26n), `--speed` (speed control, see below), `--imgsz 640|960|1280` (fast vs accurate),
 `--refine` (taxi, van, ambulance), `--deblur` (motion deblur of plate images), `--enhance off|auto|on` (frame sharpening, default `auto`),
 `--ai-sr` (extra Real-ESRGAN plate image), `--flow` (wrong-way), `--redlight` (red-light runners), `--no-plates`, `--no-body-number`.
 
@@ -37,7 +55,7 @@ python run.py web --host 0.0.0.0 --port 8100 --allow-private-urls --allowed-host
 
 ## Running on Windows
 
-You need Python 3.12 (64-bit; tick "Add python.exe to PATH") and Git. Optional: `ffmpeg` (transcodes unusual formats) and `yt-dlp` (YouTube etc.):
+You need Python 3.12 (64-bit; tick "Add python.exe to PATH") and Git (also used by pip to install GeoCalib). Optional: `ffmpeg` (transcodes unusual formats) and `yt-dlp` (YouTube etc.):
 `winget install Gyan.FFmpeg` and `winget install yt-dlp.yt-dlp` (or `pip install yt-dlp`). In PowerShell:
 
 ```powershell
@@ -50,7 +68,7 @@ pip install -r requirements.txt
 python run.py web                     # open http://127.0.0.1:8100
 ```
 
-- **NVIDIA GPU (optional):** install the CUDA build of PyTorch from pytorch.org BEFORE `pip install -r requirements.txt`; otherwise it runs on CPU (much slower on large videos).
+- **NVIDIA GPU (optional):** install the CUDA build of PyTorch (2.6 to 2.15) from pytorch.org BEFORE `pip install -r requirements.txt`; otherwise it runs on CPU (much slower on large videos).
 - **Password when exposing to a network:** PowerShell `$env:TRAFFIC_USER="admin"; $env:TRAFFIC_PASSWORD="a-long-password"`; cmd `set TRAFFIC_USER=admin` then `set TRAFFIC_PASSWORD=a-long-password`. Windows may ask to allow the firewall when you use `--host 0.0.0.0`.
 - **Paths:** use `/` or quote them, e.g. `python run.py analyze --source "data\samples\clip.mp4"`. In the web UI only files inside `data/` can be opened (or upload a video).
 - **Webcam:** type `0` (or `1`...) as the source.
@@ -127,7 +145,7 @@ The `dense.yaml` tracker (remembers occluded vehicles for 90 frames instead of 3
 and tracks shorter than 3 frames from 13% to 5% and 29% to 15%. A vehicle must be seen for at least 3 frames to count (drops flickering detections). A vehicle is written to the CSV only after 95 processed frames of absence
 (longer than the tracker's 90-frame memory), so a long-occluded vehicle that reappears does not create a second row. There is no manual ground-truth count: the numbers above are what the system sees, not absolute accuracy.
 
-## Speed
+## Performance
 
 Measured and fixed bottlenecks: enhancing a 4K frame at native size took 70 ms per frame, now it is done on a copy shrunk to 1600 px (17 ms); plate fusion (ECC) took 85 ms per call,
 now it upsamples only as much as needed (large plates are not upsampled) and runs every 3 sightings; plate images are rewritten only when clearly better and written atomically; plates are read every 4 frames.
@@ -148,7 +166,7 @@ To keep video from stuttering when the machine cannot keep up:
 
 | Class | Detector | Notes |
 |---|---|---|
-| bicycle, motorbike, car, coach/bus, truck | `vn` (default, 4 classes: no bicycle) or `coco` (YOLOv8n COCO, 5 classes, has bicycle) | `vn` suits dense motorbikes, rain, night; use `coco` only when you need bicycles or sparse scenes |
+| bicycle, motorbike, car, coach/bus, truck | `vn` (default, 4 classes: no bicycle) `coco` (YOLOv8n COCO) or `coco26` (YOLO26n COCO), both 5 classes with bicycle | `vn` suits dense motorbikes, rain, night; use the COCO models only for bicycles or sparse scenes. On one dense test frame `vn` found 46 vehicles, `coco` 18, `coco26` 11 |
 | taxi, van / light truck, limousine, ambulance | `--refine`: YOLOv8s Open Images V7 re-inspects the vehicle crop | May only change within allowed groups (car to taxi/van...), needs 2 agreeing votes |
 
 Not available: container truck, tricycle cargo vehicle, three-wheeler, pickup, bus separated from coach. To add: label images yourself (CVAT) then
@@ -162,6 +180,31 @@ read confidence at least 0.6 and a valid plate pattern), and decodes ONCE with a
 real province codes, 5-digit plates being more common than 4-digit, length inferred from the padding-character probability.
 A plate is shown only at confidence 0.45 (0.38 after 10 or more reads: yellow plates with black text). `--plate-tta` adds a contrast-enhanced (CLAHE) variant read: slower, and it added no correct plate on the test set, so it is off by default.
 Checked by eye on 26 real plates (3 motorbikes, 23 cars): 25/26 correct (whole-string voting: 24/26); the remaining miss is a yellow plate. Small sample, only for relative comparison.
+
+## Vehicle speed control (`--speed`)
+
+Estimates the speed of every tracked vehicle, shows it on the tracking label, and captures vehicles above the limit set for their class. There are no lines or calibration points to draw.
+
+```bash
+python run.py analyze --source clip.mp4 --speed --save-video
+python run.py analyze --source clip.mp4 --speed --speed-limits motorbike=40,car=50,truck=50 --fov 60
+```
+
+In the web UI tick "Kiểm soát tốc độ" (speed control) before adding a source; limits and field of view can be changed on each running stream.
+
+1. **Field of view** is measured from the picture by [GeoCalib](https://github.com/cvg/GeoCalib) (median of 3 frames, about 2 s each on CPU), or set by you (`--fov`, degrees along the longer side). Without GeoCalib, 70 degrees is assumed and the tile says so.
+2. **Camera height and tilt** are fitted from the sizes of the vehicles seen (motorbikes and cars have nearly fixed sizes). About 30 samples are needed before speeds appear.
+3. **Speed**: the bottom centre of each box is projected onto the road plane; the speed is the slope over the last 1.5 s (longer when frames are sparse).
+4. **Violation**: above the class limit for 0.6 s and at least 3 measurements. The vehicle is counted once, two images are saved, and the CSV gets `toc_do_kmh`, `qua_toc_do`, `toc_do_luc_vuot_kmh`, `gioi_han_kmh`, `anh_qua_toc_do`, `anh_xe_qua_toc_do`.
+
+Limits are per class: `motorbike`, `car` (also taxi and limousine), `van`, `truck`, `bus`, `bicycle`. Leave a class out to ignore it; ambulances are never flagged. The defaults (motorbike 40, the others 50 km/h) are only examples: set the signed limit of the road (in Vietnam, Circular 38/2024/TT-BGTVT).
+
+Read this before using any number:
+
+- On synthetic 3D scenes with a known camera the median error is about 1%. **That is not real-world accuracy**: no footage with known vehicle speeds has been measured.
+- It assumes a static camera looking down at a flat road. On an expressway sample on a bridge approach, the estimate for one vehicle ranged from about 20 to 55 km/h depending on where it was in the picture.
+- A wrong field of view scales the result: 15 to 20 degrees off moved speeds by 15 to 30% in synthetic scenes, and treating a zoom lens (about 27 degrees) as 70 degrees reads about 3 times too low.
+- Vehicles far away or cut by the frame edge are not measured.
 
 ## Wrong-way vehicles (`--flow`)
 
@@ -203,11 +246,13 @@ The result goes to the `bien_thung` column and the plate card. Measured on a DVR
 vntraffic/
   config.py        AnalyzerOptions (per-source options), paths, thresholds
   taxonomy.py      VehicleClass; LabelMapper -> CocoMapper | VnMapper | Oiv7Mapper
-  detection.py     VehicleDetector (ABC) -> YoloTracker -> CocoDetector | VnDetector
+  detection.py     VehicleDetector (ABC) -> YoloTracker -> VnDetector | CocoDetector -> Coco26Detector
                    ClassRefiner (ABC) -> Oiv7Refiner
   geometry.py      CountingLine (counting line, down/up direction)
   direction.py     FlowRule (ABC) -> FixedFlow | LearnedFlow (wrong-way vehicles)
   signal.py        SignalSource (ABC) -> VisionSignal | ScheduleSignal | ManualSignal;  SignalMonitor;  StopLine (extends CountingLine);  RedLightRule
+  camera.py        FovEstimator (field of view from one frame, GeoCalib)
+  speed.py         SpeedEstimator (self-calibration from vehicle sizes, per-class limits)
   tracks.py        PlateState, VehicleTrack, TrackBook (finalises a vehicle after 95 processed frames of absence)
   plates/
     normalizer.py  PlateNormalizer (Vietnamese plate patterns, fixes letter/digit confusion), PlateVoter (whole-string voting, fallback)
@@ -219,7 +264,7 @@ vntraffic/
   sources.py       FrameReader (Thread, ABC) -> FileReader | LiveReader;  open_source()
   media.py         UrlResolver (ABC) -> DirectResolver | YtDlpResolver;  LinkResolver;  VideoIngest
   models.py        ModelHub (loads heavy models once, shared by all streams)
-  analyzer.py      TrafficAnalyzer (wires everything; components are injected so they are easy to fake in tests)
+  analyzer.py      TrafficAnalyzer (wires everything; components are injected so each one can be replaced)
   storage.py       CsvSink, cleanup_old (deletes expired data)
   batch.py         command line;  web/  Hub, BaseWorker -> TrafficWorker, FastAPI, UI
 ```
@@ -230,14 +275,14 @@ vntraffic/
 - **CSRF and DNS rebinding:** every write request (POST, DELETE) needs the `X-Traffic: 1` header and a same-origin request (a form from another site cannot set it); running locally accepts only Host 127.0.0.1/localhost.
 - **SSRF on link input:** only rtsp/rtmp/http(s); every HTTP redirect hop is re-checked; IPv4 hidden in IPv6 (NAT64, 6to4, mapped) is handled; link-local (169.254.x.x), CGNAT and site-local are always blocked; private addresses only with `--allow-private-urls` or when the server listens on 127.0.0.1 only; a stream returned by yt-dlp may never be a private address. Remaining limits: DNS can change after the check, and an HLS playlist can itself point segments elsewhere.
 - **Uploads:** video extensions only, size limit (413, Content-Length checked too), chunked writes, sanitised names, failed or rejected files deleted. Video larger than 3840x2160 is rejected (resolution-bomb guard); the frame queue shrinks with frame size.
-- **Models:** downloaded over https, SHA-256 checked even for files already on disk (result remembered in a `.<name>.ok` file; a changed file is deleted and re-downloaded), HuggingFace links pinned to a commit; Ultralytics loads `.pt` in safe mode (`weights_only` + allowed class list).
+- **Models:** downloaded over https, SHA-256 checked even for files already on disk (result remembered in a `.<name>.ok` file; a changed file is deleted and re-downloaded), HuggingFace links pinned to a commit; Ultralytics loads `.pt` in safe mode (`weights_only` + allowed class list). The GeoCalib code is installed from a pinned git commit and its weights are SHA-256 checked.
 - **Web:** `/out` serves only `.jpg` (no CSV, which holds plates and is being written continuously), images written atomically, `Cross-Origin-Resource-Policy: same-origin`; strict CSP, no inline script or style, DOM built with `textContent`; CSV formula-injection escaping; camera links are masked (password and token, including in the query) in names, logs and errors; errors sent to the web never reveal server paths.
 - **Personal data:** plates and plate images only on video you are permitted to process, automatically deleted after 30 days (`--retention-days`; the cleanup thread never dies and never deletes images of running streams), viewer limits. Never use it to draw conclusions about a driver's behaviour or intent.
 
 ## Measured limits
 
 - OCR reads one-line (car) and two-line (motorbike) plates correctly from about 90 px wide; plates 40 to 50 px start to fail; a 640x480 intersection camera (plates about 20 px) is almost unreadable: use a camera of 1080p or better placed close to the lane.
-- Speed: see the Speed section. Adding `--refine` and `--deblur` slows dense motorbike scenes noticeably (about 3 FPS on CPU at 640x480).
+- Performance: see the Performance section. Adding `--refine` and `--deblur` slows dense motorbike scenes noticeably (about 3 FPS on CPU at 640x480).
 
 ## Contributing
 
@@ -246,12 +291,14 @@ Questions and ideas go to [Discussions](https://github.com/BebaOS/VNTraffic/disc
 
 ## License
 
-VNTraffic's own source code is under the [PolyForm Noncommercial License 1.0.0](LICENSE.md): **free for development, research, learning and other noncommercial use; commercial use is not allowed** (a source-available license, not an OSI open-source license).
-Third-party components keep their own licenses and you must comply with them: Ultralytics YOLO (AGPL-3.0, with conditions when distributing or offering a network service),
+VNTraffic's own source code is under the [PolyForm Noncommercial License 1.0.0](LICENSE.md): **free for research, learning, development and other noncommercial use; commercial use is prohibited** without prior written confirmation from Omnichannel Holdings LLC (a source-available license, not an OSI open-source license).
+Third-party components keep their own licenses and you must comply with them: Ultralytics YOLO including the YOLO26 weights (AGPL-3.0, with conditions when distributing or offering a network service),
+GeoCalib (Apache-2.0 code, CC BY 4.0 weights), kornia (Apache-2.0),
 the Vietnamese traffic model danny2507/vn-vehicle-yolo11n (Apache-2.0), NAFNet (MIT code; weights trained on GoPro, check the terms), Real-ESRGAN (BSD-3),
 fast-alpr / fast-plate-ocr / open-image-models (MIT), RapidOCR (Apache-2.0), OpenCV, PyTorch, ONNX Runtime, FastAPI.
 
 ## Credits
 
 Ultralytics (YOLO, ByteTrack), [danny2507](https://huggingface.co/danny2507/vn-vehicle-yolo11n) (Vietnamese vehicle model), [ankandrew/fast-alpr](https://github.com/ankandrew/fast-alpr),
-[RapidAI/RapidOCR](https://github.com/RapidAI/RapidOCR), [megvii-research/NAFNet](https://github.com/megvii-research/NAFNet), [xinntao/Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN).
+[RapidAI/RapidOCR](https://github.com/RapidAI/RapidOCR), [megvii-research/NAFNet](https://github.com/megvii-research/NAFNet), [xinntao/Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN),
+[cvg/GeoCalib](https://github.com/cvg/GeoCalib) (Veicht et al., "GeoCalib: Learning Single-image Calibration with Geometric Optimization", ECCV 2024; weights CC BY 4.0).

@@ -8,7 +8,7 @@ TrackBook    : sổ theo dõi, tự chốt các xe đã rời khung quá TRACK_T
 from __future__ import annotations
 
 import math
-from collections import Counter
+from collections import Counter, deque
 from dataclasses import dataclass, field
 
 from . import config
@@ -22,7 +22,8 @@ REFINE_MAX_CALLS = 6        # mỗi xe chỉ tinh chỉnh tối đa ngần ấy 
 CSV_FIELDS = ['track_id', 'loai_xe', 'first_seen_s', 'last_seen_s', 'qua_vach', 'bien_so', 'bien_so_conf',
               'so_lan_doc_khop', 'so_lan_ocr', 'ocr_tho', 'so_lan_thay_bien', 'rong_bien_px',
               'so_khung_ghep', 'anh_bien', 'anh_bien_goc', 'anh_bien_ai', 'anh_xe', 'bien_thung', 'bien_thung_conf', 'anh_thung', 'nguoc_chieu',
-              'vuot_den_do', 'thoi_diem_vuot_s', 'anh_vuot_den_do', 'anh_xe_vuot_den_do']
+              'vuot_den_do', 'thoi_diem_vuot_s', 'anh_vuot_den_do', 'anh_xe_vuot_den_do',
+              'toc_do_kmh', 'qua_toc_do', 'toc_do_luc_vuot_kmh', 'gioi_han_kmh', 'anh_qua_toc_do', 'anh_xe_qua_toc_do']
 
 
 @dataclass
@@ -49,6 +50,8 @@ class PlateState:
     body_image: str | None = None
     red_scene: str | None = None                           # ảnh toàn cảnh lúc xe vượt đèn đỏ
     red_image: str | None = None                           # ảnh xe lúc vượt đèn đỏ
+    speed_scene: str | None = None                         # ảnh toàn cảnh lúc xe quá tốc độ
+    speed_image: str | None = None                         # ảnh xe lúc quá tốc độ
     body_text: str | None = None                           # số thùng của ảnh đã lưu (ảnh luôn khớp số đang hiển thị)
 
     def best(self, style: str | None) -> tuple[str | None, float, int]:
@@ -83,6 +86,17 @@ class VehicleTrack:
         self.stop_pt = None                                # điểm bánh xe ở khung trước (xét cắt vạch dừng)
         self.red_light = False                             # đã vượt đèn đỏ
         self.red_t: float | None = None                    # thời điểm (giây) lúc cắt vạch dừng
+        # tốc độ (xem speed.py): đường đi gần đây theo px, vài lần đo gần nhất để lấy trung vị, mọi lần đo để ghi CSV
+        self.path: deque = deque(maxlen=120)
+        self.speed_recent: deque = deque(maxlen=5)
+        self.speed_all: deque = deque(maxlen=200)
+        self.speed: float | None = None                    # km/h hiện tại (ước lượng)
+        self.calib_t = -math.inf                           # lần gần nhất góp mẫu hiệu chỉnh camera
+        self.over_since: float | None = None
+        self.over_n = 0
+        self.speeding = False
+        self.speed_hit: float | None = None                # km/h lúc bị xác nhận quá tốc độ
+        self.speed_limit: int | None = None
 
     def observe(self, vclass: VehicleClass, t: float, frame: int = 0) -> None:
         self.last, self.last_frame = t, frame
@@ -135,7 +149,12 @@ class VehicleTrack:
                 'bien_thung': body or '', 'bien_thung_conf': round(body_conf, 3), 'anh_thung': p.body_image or '',
                 'nguoc_chieu': 1 if self.wrong_way else 0, 'vuot_den_do': 1 if self.red_light else 0,
                 'thoi_diem_vuot_s': round(self.red_t, 2) if self.red_t is not None else '', 'anh_vuot_den_do': p.red_scene or '',
-                'anh_xe_vuot_den_do': p.red_image or ''}
+                'anh_xe_vuot_den_do': p.red_image or '',
+                'toc_do_kmh': round(sorted(self.speed_all)[len(self.speed_all) // 2]) if self.speed_all else '',
+                'qua_toc_do': 1 if self.speeding else 0,
+                'toc_do_luc_vuot_kmh': round(self.speed_hit) if self.speeding else '',
+                'gioi_han_kmh': self.speed_limit if self.speeding else '', 'anh_qua_toc_do': p.speed_scene or '',
+                'anh_xe_qua_toc_do': p.speed_image or ''}
 
 
 class TrackBook:

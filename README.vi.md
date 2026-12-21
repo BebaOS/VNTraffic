@@ -2,14 +2,32 @@
 
 [English](README.md) | **Tiếng Việt**
 
-Phân tích video giao thông Việt Nam nhiều luồng: nhận 9 loại phương tiện, đếm xe qua vạch, bắt xe đi ngược chiều và xe vượt đèn đỏ,
+Phân tích video giao thông Việt Nam nhiều luồng: nhận 9 loại phương tiện, đếm xe qua vạch, bắt xe đi ngược chiều và xe vượt đèn đỏ, ước lượng tốc độ theo giới hạn từng loại xe,
 đọc biển số (kể cả số sơn trên thùng xe tải), làm nét ảnh biển. Viết bằng Python theo lập trình hướng đối tượng (lớp trừu tượng, kế thừa,
 tiêm phụ thuộc), có giao diện web tiếng Việt nhiều luồng và chạy bằng dòng lệnh.
 
-> **Giấy phép:** [PolyForm Noncommercial 1.0.0](LICENSE.md). Miễn phí dùng, sửa và chia sẻ cho phát triển, nghiên cứu, học tập và mục đích phi thương mại khác. **Không được dùng thương mại** (kể cả chạy production trong doanh nghiệp). Cần giấy phép thương mại thì liên hệ tác giả qua repo này.
+> **Giấy phép:** [PolyForm Noncommercial 1.0.0](LICENSE.md). Miễn phí dùng, sửa và chia sẻ cho nghiên cứu, học tập, phát triển và mục đích phi thương mại khác. **Cấm dùng thương mại**, kể cả chạy production trong doanh nghiệp. Bên nào có nhu cầu thương mại phải được chủ bản quyền Omnichannel Holdings LLC xác nhận bằng văn bản trước (xem [Dùng cho nghiên cứu](#dùng-cho-nghiên-cứu-đọc-trước)).
 
 Repo chỉ chứa mã nguồn. Không kèm video mẫu và trọng số model: model tự tải về lần chạy đầu (khoảng 320 MB, kiểm SHA-256, lưu ở `data/weights/`);
 video bạn tự đặt vào `data/samples/`.
+
+## Dùng cho nghiên cứu (đọc trước)
+
+- **Chỉ phi thương mại.** Được phép nghiên cứu, giảng dạy, học tập và phát triển cộng đồng. Cấm mọi hình thức thương mại (bán, cung cấp dịch vụ thu phí, chạy production trong doanh nghiệp). Bạn hoặc đối tác có nhu cầu thương mại thì mở một [Discussion](https://github.com/BebaOS/VNTraffic/discussions) tiêu đề "Commercial license request" và chờ Omnichannel Holdings LLC xác nhận bằng văn bản rồi mới được dùng. Discussion là công khai: không đăng thông tin mật.
+- **Hoan nghênh nghiên cứu cộng đồng, phi tập trung.** Được fork, chỉnh sửa và chia sẻ theo cùng giấy phép, giữ nguyên dòng `Required Notice` của [LICENSE.md](LICENSE.md) trong mọi bản sao.
+- **Giấy phép bên thứ ba vẫn áp dụng** (xem [Giấy phép](#giấy-phép)). Ultralytics YOLO theo AGPL-3.0.
+- **Dữ liệu cá nhân.** Chỉ xử lý video bạn được phép xử lý. Biển số, ảnh xe và ảnh người là dữ liệu cá nhân; tại Việt Nam xem Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15 (hiệu lực từ 01/01/2026) và Nghị định 356/2025/NĐ-CP. Xin đủ chấp thuận theo quy định của đơn vị bạn, hạn chế người truy cập, làm mờ biển số và khuôn mặt trong bài báo, slide, bộ dữ liệu và issue.
+- **Lưu giữ.** Máy chủ web tự xoá ảnh và video tải lên sau 30 ngày (`--retention-days`). Kết quả dòng lệnh trong `data/out/` KHÔNG tự xoá: bạn phải tự xoá.
+- **Không phải bằng chứng.** Số đếm, vi phạm, biển số và tốc độ là ước lượng của máy, người phải kiểm lại. Không dùng để xử phạt.
+- **Công bố kèm cấu hình:** mã commit, detector, `--imgsz`, góc nhìn, giới hạn tốc độ và độ chính xác đo trên dữ liệu đối chứng của chính bạn. Trích dẫn dự án theo [CITATION.cff](CITATION.cff).
+
+## Yêu cầu khi cài
+
+- Python 3.12 (64-bit) và Git (pip dùng Git để cài GeoCalib từ một commit đã ghim).
+- Khoảng 1,5 GB đĩa cho thư viện Python, cộng model tải ở lần dùng đầu: khoảng 320 MB, thêm 116 MB khi đo tốc độ tự đo góc nhìn, và 5,5 MB nếu chọn `--detector coco26`.
+- Cần mạng ở lần chạy đầu. CPU chạy được; Apple MPS hoặc GPU NVIDIA nhanh hơn.
+- Tuỳ chọn: `ffmpeg` (định dạng video lạ) và `yt-dlp` (link trang web).
+- Camera đứng yên, đặt cao, từ 1080p (biển số cần rộng khoảng 90 px).
 
 ## Chạy nhanh
 
@@ -22,7 +40,7 @@ python run.py web                                              # web: http://127
 python run.py analyze --source duong/dan/video.mp4 --save-video   # dòng lệnh, kết quả ở data/out/
 ```
 
-Tuỳ chọn có ích: `--detector vn|coco` (mặc định `vn`: model huấn luyện cho xe máy dày đặc ở Việt Nam), `--imgsz 640|960|1280` (nhanh hay chính xác),
+Tuỳ chọn có ích: `--detector vn|coco|coco26` (mặc định `vn`: model huấn luyện cho xe máy dày đặc ở Việt Nam; `coco26` là YOLO26n), `--speed` (kiểm soát tốc độ, xem bên dưới), `--imgsz 640|960|1280` (nhanh hay chính xác),
 `--refine` (taxi, xe van, xe cứu thương), `--deblur` (khử mờ chuyển động ảnh biển), `--enhance off|auto|on` (tăng nét khi quét, mặc định `auto`),
 `--ai-sr` (ảnh phụ Real-ESRGAN).
 
@@ -37,7 +55,7 @@ python run.py web --host 0.0.0.0 --port 8100 --allow-private-urls --allowed-host
 
 ## Chạy trên Windows
 
-Cần: Python 3.12 64-bit (tích "Add python.exe to PATH" khi cài), Git. Tuỳ chọn: `ffmpeg` (chuyển mã định dạng lạ) và `yt-dlp` (link YouTube...):
+Cần: Python 3.12 64-bit (tích "Add python.exe to PATH" khi cài), Git (pip cũng dùng Git để cài GeoCalib). Tuỳ chọn: `ffmpeg` (chuyển mã định dạng lạ) và `yt-dlp` (link YouTube...):
 `winget install Gyan.FFmpeg` và `winget install yt-dlp.yt-dlp` (hoặc `pip install yt-dlp`). Mở PowerShell:
 
 ```powershell
@@ -50,7 +68,7 @@ pip install -r requirements.txt
 python run.py web                      # mở http://127.0.0.1:8100
 ```
 
-- **GPU NVIDIA (tuỳ chọn):** cài bản PyTorch có CUDA theo hướng dẫn ở pytorch.org TRƯỚC lệnh `pip install -r requirements.txt`; không có thì chạy CPU (chậm hơn nhiều với video lớn).
+- **GPU NVIDIA (tuỳ chọn):** cài bản PyTorch có CUDA (từ 2.6 đến 2.15) theo hướng dẫn ở pytorch.org TRƯỚC lệnh `pip install -r requirements.txt`; không có thì chạy CPU (chậm hơn nhiều với video lớn).
 - **Mật khẩu khi mở ra mạng:** PowerShell `$env:TRAFFIC_USER="admin"; $env:TRAFFIC_PASSWORD="mat-khau-dai"`; cmd `set TRAFFIC_USER=admin` rồi `set TRAFFIC_PASSWORD=mat-khau-dai`. Windows có thể hỏi cho phép tường lửa khi dùng `--host 0.0.0.0`.
 - **Đường dẫn:** dùng dấu `/` hoặc đặt trong ngoặc kép, ví dụ `python run.py analyze --source "data\samples\clip.mp4"`. Trên web chỉ mở được file nằm trong thư mục `data/` (hoặc tải video lên).
 - **Webcam:** nhập số `0` (hoặc `1`...) vào ô nguồn.
@@ -128,7 +146,7 @@ Tracker `dense.yaml` (nhớ xe bị che 90 khung thay vì 30, ghép lỏng hơn,
 track ngắn dưới 3 khung giảm từ 13% xuống 5% và từ 29% xuống 15%. Thêm bước lọc: xe phải được thấy ít nhất 3 khung mới được đếm (bỏ phát hiện nhấp nháy). Xe chỉ được chốt ra CSV sau 95 khung xử lý vắng mặt (lớn hơn bộ nhớ 90 khung của tracker), nên xe bị che lâu rồi xuất hiện lại không sinh dòng thứ hai.
 Chưa có số đếm thủ công làm chuẩn: các con số trên là số xe hệ thống thấy, không phải độ chính xác tuyệt đối.
 
-## Tốc độ
+## Hiệu năng
 
 Nút thắt đã đo và xử lý: khung 4K tăng nét ở độ phân giải gốc tốn 70 ms mỗi khung, nay chỉ tăng nét trên bản thu nhỏ còn 1600 px (17 ms); ghép khung biển (ECC) tốn 85 ms mỗi lần,
 nay phóng vừa đủ (biển lớn không phóng thêm) và ghép cách 3 lần thấy; ảnh biển chỉ ghi lại khi rõ hơn đáng kể và ghi nguyên tử; đọc biển cứ 4 khung một lần.
@@ -149,7 +167,7 @@ bằng tổng FPS chia số luồng. Để video không bị giật khi máy kh�
 
 | Loại | Detector | Ghi chú |
 |---|---|---|
-| xe đạp, xe máy, ô tô con, xe khách / buýt, xe tải | `vn` (mặc định, 4 lớp: không có xe đạp) hoặc `coco` (YOLOv8n COCO, 5 lớp, có xe đạp) | `vn` hợp cảnh xe máy dày đặc, mưa, đêm; chọn `coco` chỉ khi cần phân biệt xe đạp và cảnh thưa |
+| xe đạp, xe máy, ô tô con, xe khách / buýt, xe tải | `vn` (mặc định, 4 lớp: không có xe đạp) `coco` (YOLOv8n COCO) hoặc `coco26` (YOLO26n COCO), đều 5 lớp có xe đạp | `vn` hợp cảnh xe máy dày đặc, mưa, đêm; model COCO chỉ nên dùng khi cần xe đạp hoặc cảnh thưa. Trên một khung đông xe thử, `vn` thấy 46 xe, `coco` 18, `coco26` 11 |
 | taxi, xe van / tải nhẹ, xe limousine, xe cứu thương | `--refine`: YOLOv8s Open Images V7 xem lại ảnh cắt của xe | Chỉ được đổi trong nhóm cho phép (ô tô thành taxi/van...), cần 2 lần đồng ý |
 
 Chưa có: xe container, xe ba gác, xe ba bánh, xe bán tải, xe buýt tách khỏi xe khách. Muốn thêm: tự gán nhãn ảnh (CVAT) rồi
@@ -163,6 +181,31 @@ sai (ví dụ biển `232.48` bị chọn thành `732.48`). Nay giữ nguyên ma
 biển số Việt Nam (không phải LLM): mẫu biển hợp lệ (ô tô, xe máy), mã tỉnh có thật, biển 5 số phổ biến hơn 4 số, độ dài suy từ xác suất ký tự đệm.
 Chỉ hiện biển khi độ tin cậy từ 0,45 (từ 0,38 nếu đã đọc từ 10 lần: biển vàng chữ đen). `--plate-tta` đọc thêm biến thể ảnh tăng tương phản (CLAHE): chậm hơn, đo trên mẫu thử không thêm biển đúng nào nên mặc định tắt.
 Đối chiếu bằng mắt trên 26 biển thật (3 xe máy, 23 ô tô): 25/26 đúng (bỏ phiếu cả chuỗi: 24/26); biển sai còn lại là biển vàng. Mẫu nhỏ, chỉ để so sánh tương đối.
+
+## Kiểm soát tốc độ (`--speed`)
+
+Ước lượng tốc độ từng xe đang bám, hiện ngay trên nhãn, và chụp xe vượt giới hạn của loại xe đó. Không phải vẽ vạch hay chấm điểm hiệu chỉnh.
+
+```bash
+python run.py analyze --source clip.mp4 --speed --save-video
+python run.py analyze --source clip.mp4 --speed --speed-limits motorbike=40,car=50,truck=50 --fov 60
+```
+
+Trên web: tích "Kiểm soát tốc độ" trước khi thêm nguồn; giới hạn và góc nhìn đổi được trên từng luồng đang chạy.
+
+1. **Góc nhìn camera** được [GeoCalib](https://github.com/cvg/GeoCalib) tự đo từ ảnh (trung vị 3 khung, mỗi khung khoảng 2 giây trên CPU), hoặc bạn nhập (`--fov`, số độ theo cạnh dài). Không có GeoCalib thì giả định 70 độ và ô thông tin ghi rõ.
+2. **Độ cao và góc chúi** khớp từ kích thước các xe nhìn thấy (xe máy và ô tô con có kích thước gần như cố định). Cần khoảng 30 mẫu đầu thì tốc độ mới hiện.
+3. **Tốc độ:** điểm giữa đáy khung xe chiếu xuống mặt đường; tốc độ là độ dốc trong 1,5 giây gần nhất (lâu hơn khi khung hình thưa).
+4. **Vi phạm:** vượt giới hạn liên tục 0,6 giây và ít nhất 3 lần đo. Xe được đếm 1 lần, lưu 2 ảnh, CSV có `toc_do_kmh`, `qua_toc_do`, `toc_do_luc_vuot_kmh`, `gioi_han_kmh`, `anh_qua_toc_do`, `anh_xe_qua_toc_do`.
+
+Giới hạn đặt theo loại: `motorbike`, `car` (gồm taxi và limousine), `van`, `truck`, `bus`, `bicycle`. Bỏ một loại là không xét loại đó; xe cứu thương không bao giờ bị tính. Mặc định (xe máy 40, các loại khác 50 km/h) chỉ là ví dụ: hãy đặt đúng tốc độ cắm biển của đoạn đường (tại Việt Nam theo Thông tư 38/2024/TT-BGTVT).
+
+Đọc trước khi dùng bất kỳ con số nào:
+
+- Trên cảnh 3D giả lập đã biết camera, sai số trung vị khoảng 1%. **Đó không phải độ chính xác ngoài thực tế**: chưa đo trên video nào có xe đã biết tốc độ.
+- Giả định camera đứng yên nhìn xuống mặt đường phẳng. Trên video mẫu cao tốc ở đoạn lên cầu, cùng một xe ước lượng ra khoảng 20 đến 55 km/h tùy vị trí trong khung hình.
+- Góc nhìn sai thì kết quả sai theo: lệch 15 đến 20 độ làm tốc độ lệch 15 đến 30% (giả lập), còn coi ống zoom (khoảng 27 độ) là 70 độ thì đọc thấp đi khoảng 3 lần.
+- Xe ở quá xa hoặc bị cắt ở mép khung không được đo.
 
 ## Xe đi ngược chiều (`--flow`)
 
@@ -204,11 +247,13 @@ lộ thùng sau đủ rõ. Đây là bằng chứng phụ, không thay biển ch
 vntraffic/
   config.py        AnalyzerOptions (tuỳ chọn mỗi nguồn), đường dẫn, ngưỡng
   taxonomy.py      VehicleClass; LabelMapper -> CocoMapper | VnMapper | Oiv7Mapper
-  detection.py     VehicleDetector (ABC) -> YoloTracker -> CocoDetector | VnDetector
+  detection.py     VehicleDetector (ABC) -> YoloTracker -> VnDetector | CocoDetector -> Coco26Detector
                    ClassRefiner (ABC) -> Oiv7Refiner
   geometry.py      CountingLine (vạch đếm, chiều xuôi/ngược)
   direction.py     FlowRule (ABC) -> FixedFlow | LearnedFlow (xe đi ngược chiều)
   signal.py        SignalSource (ABC) -> VisionSignal | ScheduleSignal | ManualSignal;  SignalMonitor;  StopLine (kế thừa CountingLine);  RedLightRule
+  camera.py        FovEstimator (góc nhìn từ 1 khung hình, GeoCalib)
+  speed.py         SpeedEstimator (tự hiệu chỉnh từ kích thước xe, giới hạn theo loại)
   tracks.py        PlateState, VehicleTrack, TrackBook (chốt xe sau 95 khung xử lý vắng mặt)
   plates/
     normalizer.py  PlateNormalizer (mẫu biển VN, sửa nhầm chữ/số), PlateVoter (bỏ phiếu cả chuỗi, dự phòng)
@@ -220,7 +265,7 @@ vntraffic/
   sources.py       FrameReader (Thread, ABC) -> FileReader | LiveReader;  open_source()
   media.py         UrlResolver (ABC) -> DirectResolver | YtDlpResolver;  LinkResolver;  VideoIngest
   models.py        ModelHub (nạp model nặng 1 lần, chia sẻ cho mọi luồng)
-  analyzer.py      TrafficAnalyzer (ghép tất cả; thành phần được tiêm vào nên dễ giả lập khi test)
+  analyzer.py      TrafficAnalyzer (ghép tất cả; thành phần được tiêm vào nên thay từng cái được)
   storage.py       CsvSink, cleanup_old (xoá dữ liệu quá hạn)
   batch.py         chạy dòng lệnh;  web/  Hub, BaseWorker -> TrafficWorker, FastAPI, giao diện
 ```
@@ -231,14 +276,14 @@ vntraffic/
 - **Chống CSRF và DNS rebinding:** mọi yêu cầu ghi (POST, DELETE) phải kèm tiêu đề `X-Traffic: 1` và cùng nguồn gốc (form từ trang web khác không đặt được tiêu đề này); chạy cục bộ thì chỉ nhận Host là 127.0.0.1/localhost.
 - **SSRF khi nhập link:** chỉ rtsp/rtmp/http(s); mỗi hop chuyển hướng HTTP đều được kiểm tra; xét cả IPv4 giấu trong IPv6 (NAT64, 6to4, mapped); luôn chặn link-local (169.254.x.x), CGNAT, site-local; địa chỉ nội bộ chỉ cho phép khi `--allow-private-urls` hoặc server chỉ nghe 127.0.0.1; luồng do yt-dlp trả về không bao giờ được là địa chỉ nội bộ. Giới hạn còn lại: DNS có thể đổi sau lúc kiểm tra, và playlist HLS có thể tự trỏ đoạn video tới địa chỉ khác.
 - **Tải lên:** chỉ đuôi video, giới hạn dung lượng (413, kiểm cả Content-Length), ghi theo khúc, tên file làm sạch, file lỗi hoặc không thêm được thì bị xoá. Video lớn hơn 3840x2160 bị từ chối (chống "bom độ phân giải"); hàng đợi khung tự co theo cỡ khung.
-- **Model:** tải qua https, kiểm SHA-256 cả khi file đã có trên đĩa (nhớ kết quả trong file `.<tên>.ok`, file bị thay thì bị xoá và tải lại), link HuggingFace ghim theo commit; Ultralytics nạp `.pt` ở chế độ an toàn (`weights_only` + danh sách lớp cho phép).
+- **Model:** tải qua https, kiểm SHA-256 cả khi file đã có trên đĩa (nhớ kết quả trong file `.<tên>.ok`, file bị thay thì bị xoá và tải lại), link HuggingFace ghim theo commit; Ultralytics nạp `.pt` ở chế độ an toàn (`weights_only` + danh sách lớp cho phép). Mã GeoCalib cài từ một commit git đã ghim, trọng số được kiểm SHA-256.
 - **Web:** `/out` chỉ phục vụ ảnh `.jpg` (không CSV, vì chứa biển số và đang được ghi liên tục), ảnh được ghi nguyên tử, có `Cross-Origin-Resource-Policy: same-origin`; CSP chặt, không script hay style nội tuyến, DOM dựng bằng `textContent`; CSV chống công thức độc; link camera được che mật khẩu và token (cả trong query) ở tên, log, lỗi; lỗi gửi ra web không lộ đường dẫn máy chủ.
 - **Dữ liệu cá nhân:** biển số và ảnh biển chỉ dùng trên video được phép, tự xoá sau 30 ngày (`--retention-days`, luồng dọn dữ liệu không bao giờ chết, không xoá ảnh của luồng đang chạy), giới hạn người xem. Không dùng để kết luận về hành vi hay ý định của người lái xe.
 
 ## Giới hạn đã đo
 
 - OCR đọc đúng biển một dòng (ô tô) và hai dòng (xe máy) khi biển rộng từ khoảng 90 px; biển 40 đến 50 px bắt đầu sai; camera 640x480 ở ngã tư (biển khoảng 20 px) gần như không đọc được: cần camera từ 1080p đặt gần làn xe.
-- Tốc độ: xem mục Tốc độ. Bật thêm `--refine` và `--deblur` làm chậm đáng kể trên cảnh xe máy dày đặc (khoảng 3 FPS trên CPU ở 640x480).
+- Hiệu năng: xem mục Hiệu năng. Bật thêm `--refine` và `--deblur` làm chậm đáng kể trên cảnh xe máy dày đặc (khoảng 3 FPS trên CPU ở 640x480).
 
 ## Đóng góp
 
@@ -247,12 +292,14 @@ Câu hỏi và ý tưởng gửi vào [Discussions](https://github.com/BebaOS/VN
 
 ## Giấy phép
 
-Mã nguồn của VNTraffic theo [PolyForm Noncommercial License 1.0.0](LICENSE.md): **miễn phí cho phát triển, nghiên cứu, học tập và mục đích phi thương mại khác; không được dùng thương mại** (giấy phép mở mã nguồn nhưng không phải mã nguồn mở theo OSI).
-Các thành phần bên thứ ba giữ nguyên giấy phép riêng và bạn phải tự tuân thủ: Ultralytics YOLO (AGPL-3.0, có điều kiện khi phân phối hoặc cung cấp dịch vụ qua mạng),
+Mã nguồn của VNTraffic theo [PolyForm Noncommercial License 1.0.0](LICENSE.md): **miễn phí cho nghiên cứu, học tập, phát triển và mục đích phi thương mại khác; cấm dùng thương mại** nếu chưa được Omnichannel Holdings LLC xác nhận bằng văn bản (công khai mã nguồn nhưng không phải mã nguồn mở theo OSI).
+Các thành phần bên thứ ba giữ nguyên giấy phép riêng và bạn phải tự tuân thủ: Ultralytics YOLO gồm cả trọng số YOLO26 (AGPL-3.0, có điều kiện khi phân phối hoặc cung cấp dịch vụ qua mạng),
+GeoCalib (mã Apache-2.0, trọng số CC BY 4.0), kornia (Apache-2.0),
 mô hình giao thông Việt Nam danny2507/vn-vehicle-yolo11n (Apache-2.0), NAFNet (mã MIT; trọng số huấn luyện trên GoPro, kiểm tra điều khoản), Real-ESRGAN (BSD-3),
 fast-alpr / fast-plate-ocr / open-image-models (MIT), RapidOCR (Apache-2.0), OpenCV, PyTorch, ONNX Runtime, FastAPI.
 
 ## Ghi nhận
 
 Ultralytics (YOLO, ByteTrack), [danny2507](https://huggingface.co/danny2507/vn-vehicle-yolo11n) (model xe Việt Nam), [ankandrew/fast-alpr](https://github.com/ankandrew/fast-alpr),
-[RapidAI/RapidOCR](https://github.com/RapidAI/RapidOCR), [megvii-research/NAFNet](https://github.com/megvii-research/NAFNet), [xinntao/Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN).
+[RapidAI/RapidOCR](https://github.com/RapidAI/RapidOCR), [megvii-research/NAFNet](https://github.com/megvii-research/NAFNet), [xinntao/Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN),
+[cvg/GeoCalib](https://github.com/cvg/GeoCalib) (Veicht và cộng sự, "GeoCalib: Learning Single-image Calibration with Geometric Optimization", ECCV 2024; trọng số CC BY 4.0).

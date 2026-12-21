@@ -8,6 +8,8 @@
 /vntraffic/direction.py   @TopMTV
 /vntraffic/signal.py      @TopMTV
 /vntraffic/geometry.py    @TopMTV
+/vntraffic/speed.py       @TopMTV
+/vntraffic/camera.py      @TopMTV
 /vntraffic/sources.py     @TopMTV
 /vntraffic/media.py       @TopMTV
 /vntraffic/web/           @TopMTV

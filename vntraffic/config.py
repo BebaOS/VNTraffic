@@ -22,6 +22,9 @@ COCO_SHA256 = 'f59b3d833e2ff32e194b5bb8e08d211dc7c5bdf144b90d2c8412c47ccfc83b36'
 VN_WEIGHTS = WEIGHTS_DIR / 'vehicle' / 'vn_yolo11n_v2.pt'
 VN_URL = 'https://huggingface.co/danny2507/vn-vehicle-yolo11n/resolve/abf432d21919e23c4b158dceaf28fe5005401305/yolo11n_vn_v2_deploy.pt'   # ghim commit
 VN_SHA256 = 'abd6f9ca1d0c24e652b9ea5c80d1488b3a11a0d6dcb62b95e09dcfa3006542cf'
+COCO26_WEIGHTS = WEIGHTS_DIR / 'vehicle' / 'coco_yolo26n.pt'
+COCO26_URL = 'https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo26n.pt'
+COCO26_SHA256 = '9b09cc8bf347f0fc8a5f7657480587f25db09b34bf33b0652110fb03a8ad4fef'
 OIV7_WEIGHTS = WEIGHTS_DIR / 'vehicle' / 'oiv7_yolov8s.pt'
 OIV7_URL = 'https://github.com/ultralytics/assets/releases/download/v8.3.0/yolov8s-oiv7.pt'
 OIV7_SHA256 = '4663086e1b8edbc4202a9ec589b03195ed149ef8aa8beeb4b503e0e35ff1731a'
@@ -33,6 +36,11 @@ NAFNET_SHA256 = '86d9f6a652d1172c7930bd94c90e9dd43bb12aa8d65fbb38cd722443e69532f
 ESRGAN_WEIGHTS = WEIGHTS_DIR / 'restore' / 'realesr-general-x4v3.pth'
 ESRGAN_URL = 'https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesr-general-x4v3.pth'
 ESRGAN_SHA256 = '8dc7edb9ac80ccdc30c3a5dca6616509367f05fbc184ad95b731f05bece96292'
+
+# Đo góc nhìn camera từ ảnh (GeoCalib, cvg/GeoCalib: mã Apache-2.0, trọng số CC BY 4.0), dùng cho đo tốc độ
+GEOCALIB_WEIGHTS = WEIGHTS_DIR / 'calib' / 'geocalib_pinhole.tar'
+GEOCALIB_URL = 'https://github.com/cvg/GeoCalib/releases/download/v1.0/geocalib-pinhole.tar'
+GEOCALIB_SHA256 = '86d6aeacd8bbd974c59ce39f61854e00d36911c732ad89be471476fd708722ac'
 
 # Model đọc biển (fast-alpr)
 ALPR_DETECTOR = 'yolo-v9-t-640-license-plate-end2end'
@@ -86,6 +94,9 @@ class AnalyzerOptions:
     stop_line: str = ''             # vạch dừng x1,y1,x2,y2 (tỉ lệ 0..1)
     light_schedule: str = ''        # lịch đèn đỏ theo giây của video, vd. '0-35,60-95' (camera không thấy đèn)
     flow: str = 'off'               # chiều đúng của đường để bắt xe đi ngược: off | auto (tự học) | down | up | left | right
+    speed: bool = False             # đo tốc độ (ước lượng, tự hiệu chỉnh, không cần vẽ vạch) và chụp xe quá giới hạn
+    speed_limits: str = 'motorbike=40,car=50,van=50,truck=50,bus=50'   # km/h theo loại xe; bỏ 1 loại là không xét loại đó
+    fov: float = 0.0                # góc nhìn của ống kính theo cạnh dài (độ); 0 là tự đo từ ảnh bằng GeoCalib
     enhance: str = 'auto'           # tăng nét khung hình trước khi nhận dạng: off | auto (tự đo, chỉ sửa khi cần) | on (luôn bật)
     deblur: bool = False            # khử mờ chuyển động bằng NAFNet (kèm kiểm tra an toàn)
     ai_sr: bool = False             # ảnh phụ Real-ESRGAN (có thể vẽ sai chữ, chỉ tham khảo)

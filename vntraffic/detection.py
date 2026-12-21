@@ -101,7 +101,13 @@ class VnDetector(YoloTracker):
     TRACKER = str(config.TRACKER_DENSE)
 
 
-DETECTORS: dict[str, type[YoloTracker]] = {CocoDetector.name: CocoDetector, VnDetector.name: VnDetector}
+class Coco26Detector(YoloTracker):
+    """YOLO26n (COCO): kiến trúc mới của Ultralytics, cùng 5 lớp xe COCO. Chọn để so sánh; mặc định vẫn là model Việt Nam."""
+    name = 'coco26'
+    WEIGHTS, URL, SHA256 = config.COCO26_WEIGHTS, config.COCO26_URL, config.COCO26_SHA256
+
+
+DETECTORS: dict[str, type[YoloTracker]] = {d.name: d for d in (VnDetector, CocoDetector, Coco26Detector)}
 
 
 def make_detector(kind: str, device=None, imgsz=None, conf=None) -> YoloTracker:

@@ -67,3 +67,5 @@ table.rep td:first-child{color:#444;white-space:nowrap;width:1%}
 .sig{padding:.3em .6em;border-top:1px solid #ddd;font-size:.85em;display:flex;flex-wrap:wrap;gap:.4em;align-items:center}.sig input[type=text]{width:8em}
 .screen img.pick{cursor:crosshair}
 .screen{position:relative}.guide{position:absolute;left:0;right:0;height:0;border-top:2px dashed #f0f;pointer-events:none}
+.flag.speed{background:#d9480f}
+.speed-cfg{padding:.3em .6em;font-size:.85em;display:flex;flex-wrap:wrap;gap:.4em .8em;align-items:center}.speed-cfg label{display:flex;gap:.3em;align-items:center}
