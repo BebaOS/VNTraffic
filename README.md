@@ -50,7 +50,7 @@ Useful options: `--detector vn|coco|coco26` (default `vn`, a model trained for d
 The web UI needs MySQL 8+ and always asks you to log in. Three ways to set it up, pick one:
 
 1. **In the browser (first run).** `python run.py web` prints a one-time link such as `http://127.0.0.1:8100/setup#token=...`. Open it on the same machine, enter your MySQL host, port, user, password and database name, accept the noncommercial terms. The tables and an `admin` account with a **random password** are created, the password is shown once, and `.env` is written (readable only by you).
-2. **In the terminal.** `python run.py setup` asks for the same values (or reads `.env` / `DB_*` environment variables) and prints the random password.
+2. **In the terminal.** `python run.py setup` asks for the same values (or reads `.env` / `DB_*` environment variables) and shows the random password in your terminal window (it is kept out of standard output, so it does not end up in log files).
 3. **By hand.** Copy `.env.example` to `.env`, edit it, then run `python run.py setup`. The table definitions are in `sql/schema.sql`; `sql/create_app_user.sql` creates a dedicated MySQL account (recommended instead of root).
 
 Forgot the password: `python run.py reset-password`. Change it on the Account page. Running setup again never changes existing data or passwords.

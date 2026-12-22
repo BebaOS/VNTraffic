@@ -50,7 +50,7 @@ Tuỳ chọn có ích: `--detector vn|coco|coco26` (mặc định `vn`: model hu
 Giao diện web cần MySQL 8 trở lên và luôn yêu cầu đăng nhập. Chọn một trong ba cách thiết lập:
 
 1. **Trên trình duyệt (lần đầu).** `python run.py web` in ra một đường link dùng một lần, dạng `http://127.0.0.1:8100/setup#token=...`. Mở trên chính máy đó, nhập máy chủ, cổng, tài khoản, mật khẩu MySQL và tên database, đồng ý điều khoản phi thương mại. Hệ thống tạo bảng và tài khoản `admin` với **mật khẩu ngẫu nhiên** hiện một lần, rồi ghi file `.env` (chỉ bạn đọc được).
-2. **Trên dòng lệnh.** `python run.py setup` hỏi các thông tin tương tự (hoặc đọc `.env` / biến môi trường `DB_*`) và in mật khẩu ngẫu nhiên.
+2. **Trên dòng lệnh.** `python run.py setup` hỏi các thông tin tương tự (hoặc đọc `.env` / biến môi trường `DB_*`) và hiện mật khẩu ngẫu nhiên trên cửa sổ dòng lệnh (không đi qua đầu ra chuẩn nên không lọt vào file log).
 3. **Tự điền.** Sao chép `.env.example` thành `.env`, điền rồi chạy `python run.py setup`. Cấu trúc bảng ở `sql/schema.sql`; `sql/create_app_user.sql` tạo tài khoản MySQL riêng (nên dùng thay cho root).
 
 Quên mật khẩu: `python run.py reset-password`. Đổi mật khẩu ở trang Tài khoản. Chạy setup lại không làm mất dữ liệu hay đổi mật khẩu đang dùng.

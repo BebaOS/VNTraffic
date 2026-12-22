@@ -79,6 +79,15 @@ def check_redlight(ap, a) -> None:
         ap.error("--redlight cần --stopline và (--light hoặc --red-schedule)")
 
 
+def show_password(label: str, password: str) -> None:
+    """Chỉ hiện trên cửa sổ dòng lệnh đang mở, không qua stdout/stderr, để mật khẩu không lọt vào file log."""
+    try:
+        with open('CONOUT$' if os.name == 'nt' else '/dev/tty', 'w', encoding='utf-8') as tty:
+            tty.write(f"{label}  {password}\n")
+    except OSError:
+        print("Không có cửa sổ dòng lệnh tương tác nên không hiện mật khẩu. Chạy `python run.py reset-password` trong Terminal.")
+
+
 def setup_cli(a) -> int:
     """Đọc DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME từ .env hoặc biến môi trường; thiếu thì hỏi."""
     import getpass
@@ -107,7 +116,7 @@ def setup_cli(a) -> int:
     envfile.write_env(db.ENV_PATH, {**cfg.as_env(), 'TRAFFIC_ARCHIVE_DAYS': str(db.archive_days(values))})
     print(f"Đã ghi {db.ENV_PATH}")
     if password:
-        print(f"Đăng nhập web:  tài khoản  admin   mật khẩu  {password}")
+        show_password("Đăng nhập web:  tài khoản  admin   mật khẩu", password)
         print("Mật khẩu chỉ hiện 1 lần. Đổi trên trang Tài khoản sau khi đăng nhập.")
     else:
         print("Database đã có tài khoản, giữ nguyên. Quên mật khẩu: python run.py reset-password")
@@ -131,7 +140,7 @@ def reset_password(a) -> int:
     except Exception as e:
         print(f"[ERROR] Lỗi database: {e}")
         return 1
-    print(f"Mật khẩu mới của {a.user}:  {password}")
+    show_password(f"Mật khẩu mới của {a.user}:", password)
     return 0
 
 
