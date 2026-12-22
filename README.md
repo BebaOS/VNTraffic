@@ -6,18 +6,18 @@ Multi-stream analysis of Vietnamese traffic video: recognises 9 vehicle types, c
 runners, estimates vehicle speed against per-class limits, reads license plates (including numbers painted on truck beds) and sharpens plate images. Written in Python with an object-oriented design
 (abstract base classes, inheritance, dependency injection), with a multi-stream web UI (Vietnamese) and a command line.
 
-> **License:** [PolyForm Noncommercial 1.0.0](LICENSE.md). Free to use, modify and share for research, learning, development and other noncommercial purposes. **Commercial use is prohibited**, including production use inside a business. Anyone with a commercial need must first get written confirmation from the copyright holder, Omnichannel Holdings LLC (see [Research use](#research-use-read-first)).
+> **License:** [PolyForm Noncommercial 1.0.0](LICENSE.md). **This code serves noncommercial research only.** Commercial use of any kind is prohibited without prior written consent (on paper or electronically) from **OmniChannel Holdings LLC - Hung Duong N. - Phone/Zalo/WhatsApp: +84943993168**. See [Research use](#research-use-read-first).
 
 This repository contains source code only. Sample videos and model weights are not included: models are downloaded on first run (about 320 MB, SHA-256
 verified, stored in `data/weights/`); put your own videos in `data/samples/`.
 
 ## Research use (read first)
 
-- **Noncommercial only.** Research, teaching, learning and community development are allowed. Commercial use in any form (selling, paid services, production use in a business) is prohibited. If you or a partner of yours have a commercial need, open a [Discussion](https://github.com/BebaOS/VNTraffic/discussions) titled "Commercial license request" and wait for written confirmation from Omnichannel Holdings LLC before using it. Discussions are public: do not post confidential information.
+- **Noncommercial only.** Research, teaching, learning and community development are allowed. Commercial use in any form (selling, paid services, production use in a business) is prohibited without prior written consent, on paper or electronically, from OmniChannel Holdings LLC - Hung Duong N. - Phone/Zalo/WhatsApp: +84943993168.
 - **Community research is welcome.** Fork, adapt and share under the same license, and keep the `Required Notice` line of [LICENSE.md](LICENSE.md) in every copy.
 - **Third-party licenses still apply** (see [License](#license)). Ultralytics YOLO is AGPL-3.0.
 - **Personal data.** Process only footage you are allowed to process. Plates and images of vehicles and people are personal data; in Vietnam see the Law on Personal Data Protection 91/2025/QH15 (in force since 1 January 2026) and Decree 356/2025/ND-CP. Get the approvals your institution requires, restrict access, and blur plates and faces in papers, slides, datasets and issues.
-- **Retention.** The web server deletes its images and uploaded videos after 30 days (`--retention-days`). Command line results in `data/out/` are NOT deleted automatically: delete them yourself.
+- **Retention.** Violation records (and their images) and plate records are kept in MySQL for up to 10 years (`TRAFFIC_ARCHIVE_DAYS` in `.env`). Working images and uploads are deleted after 30 days (`--retention-days`). Command line results in `data/out/` are not deleted automatically. Keep data only as long as your lawful purpose needs it.
 - **Not evidence.** Counts, violations, plates and speeds are machine estimates that a person must check. Do not use them for enforcement or penalties.
 - **Report your setup** in publications: commit hash, detector, `--imgsz`, field of view, speed limits, and accuracy measured on your own ground truth. Cite the project with [CITATION.cff](CITATION.cff).
 
@@ -26,6 +26,7 @@ verified, stored in `data/weights/`); put your own videos in `data/samples/`.
 - Python 3.12 (64-bit) and Git (pip uses Git to install GeoCalib from a pinned commit).
 - About 1.5 GB of disk for Python packages, plus models downloaded on first use: about 320 MB, another 116 MB when speed control measures the field of view, and 5.5 MB for `--detector coco26`.
 - Internet on the first run. A CPU is enough; Apple MPS or an NVIDIA GPU is faster.
+- **MySQL 8 or later** for the web UI (login and history). The command line `analyze` does not need it.
 - Optional: `ffmpeg` (unusual video formats) and `yt-dlp` (web page links).
 - A steady camera placed high, 1080p or better (plates need about 90 px of width).
 
@@ -44,13 +45,34 @@ Useful options: `--detector vn|coco|coco26` (default `vn`, a model trained for d
 `--refine` (taxi, van, ambulance), `--deblur` (motion deblur of plate images), `--enhance off|auto|on` (frame sharpening, default `auto`),
 `--ai-sr` (extra Real-ESRGAN plate image), `--flow` (wrong-way), `--redlight` (red-light runners), `--no-plates`, `--no-body-number`.
 
-To expose the web UI to a network you must set a password (the server refuses to start otherwise). Basic Auth over plain HTTP is not encrypted:
-put it behind an HTTPS reverse proxy (nginx, Caddy) outside a trusted LAN.
+## Database and login
+
+The web UI needs MySQL 8+ and always asks you to log in. Three ways to set it up, pick one:
+
+1. **In the browser (first run).** `python run.py web` prints a one-time link such as `http://127.0.0.1:8100/setup#token=...`. Open it on the same machine, enter your MySQL host, port, user, password and database name, accept the noncommercial terms. The tables and an `admin` account with a **random password** are created, the password is shown once, and `.env` is written (readable only by you).
+2. **In the terminal.** `python run.py setup` asks for the same values (or reads `.env` / `DB_*` environment variables) and prints the random password.
+3. **By hand.** Copy `.env.example` to `.env`, edit it, then run `python run.py setup`. The table definitions are in `sql/schema.sql`; `sql/create_app_user.sql` creates a dedicated MySQL account (recommended instead of root).
+
+Forgot the password: `python run.py reset-password`. Change it on the Account page. Running setup again never changes existing data or passwords.
+
+**History page** (`/history`): every vehicle with a violation (red light, speeding, wrong way) or a captured plate, filtered by year, month, day, vehicle class, violation type, plate and source, with CSV export. Records are written when the vehicle leaves the picture. If the database is down, analysis continues and records wait in memory (up to 20000). The table is partitioned by month; violation images are stored in `data/archive/year/month/day/` and are yours to back up: plan storage for them (about 200 KB per violation).
+
+To open the server to a network, finish the setup first, then:
 
 ```bash
-export TRAFFIC_USER=admin TRAFFIC_PASSWORD='a-long-password'
 python run.py web --host 0.0.0.0 --port 8100 --allow-private-urls --allowed-host my-server.lan
 # --allow-private-urls: allow RTSP cameras on the LAN;  --allowed-host: host names accepted in the Host header
+```
+
+Plain HTTP is not encrypted: put it behind an HTTPS reverse proxy (nginx, Caddy) outside a trusted LAN. The proxy must pass the real Host and overwrite `X-Forwarded-For`, otherwise login is refused or the lockout can be bypassed:
+
+```nginx
+location / {
+    proxy_pass http://127.0.0.1:8100;
+    proxy_set_header Host $host;                     # must also be given to --allowed-host
+    proxy_set_header X-Forwarded-For $remote_addr;   # overwrite, never append
+    proxy_set_header X-Forwarded-Proto $scheme;      # makes the session cookie Secure
+}
 ```
 
 ## Running on Windows
@@ -69,7 +91,7 @@ python run.py web                     # open http://127.0.0.1:8100
 ```
 
 - **NVIDIA GPU (optional):** install the CUDA build of PyTorch (2.6 to 2.15) from pytorch.org BEFORE `pip install -r requirements.txt`; otherwise it runs on CPU (much slower on large videos).
-- **Password when exposing to a network:** PowerShell `$env:TRAFFIC_USER="admin"; $env:TRAFFIC_PASSWORD="a-long-password"`; cmd `set TRAFFIC_USER=admin` then `set TRAFFIC_PASSWORD=a-long-password`. Windows may ask to allow the firewall when you use `--host 0.0.0.0`.
+- **MySQL:** install MySQL 8 (`winget install Oracle.MySQL`), then use the browser setup above. Windows may ask to allow the firewall when you use `--host 0.0.0.0`.
 - **Paths:** use `/` or quote them, e.g. `python run.py analyze --source "data\samples\clip.mp4"`. In the web UI only files inside `data/` can be opened (or upload a video).
 - **Webcam:** type `0` (or `1`...) as the source.
 - The Windows instructions have not been run on a real Windows machine yet (the author uses macOS); the code only uses portable APIs (`pathlib`, OpenCV, `subprocess` without a shell). Please open an issue with the error message if something fails.
@@ -266,12 +288,15 @@ vntraffic/
   models.py        ModelHub (loads heavy models once, shared by all streams)
   analyzer.py      TrafficAnalyzer (wires everything; components are injected so each one can be replaced)
   storage.py       CsvSink, cleanup_old (deletes expired data)
-  batch.py         command line;  web/  Hub, BaseWorker -> TrafficWorker, FastAPI, UI
+  db.py            MySQL: Store (all SQL), setup_database;  envfile.py (.env);  auth.py (scrypt, sessions)
+  archive.py       Archive thread: saves vehicle records and violation images, purges old ones
+  notice.py        license notice shown everywhere
+  batch.py         command line;  web/  history.py (setup, login, history);  Hub, BaseWorker -> TrafficWorker, FastAPI, UI
 ```
 
 ## Security and personal data
 
-- **Login:** HTTP Basic (`TRAFFIC_USER`/`TRAFFIC_PASSWORD`, constant-time comparison), 1-minute lockout after 10 failures; listening beyond 127.0.0.1 without a password makes the server refuse to start. `/api/health` is the only path without login.
+- **Login:** accounts in MySQL, passwords hashed with scrypt, session cookie `HttpOnly` + `SameSite=Strict` (only its hash is stored), 1-minute lockout after 10 failures. First-run setup works only from the server machine with the one-time token. `/api/health` is the only data path without login.
 - **CSRF and DNS rebinding:** every write request (POST, DELETE) needs the `X-Traffic: 1` header and a same-origin request (a form from another site cannot set it); running locally accepts only Host 127.0.0.1/localhost.
 - **SSRF on link input:** only rtsp/rtmp/http(s); every HTTP redirect hop is re-checked; IPv4 hidden in IPv6 (NAT64, 6to4, mapped) is handled; link-local (169.254.x.x), CGNAT and site-local are always blocked; private addresses only with `--allow-private-urls` or when the server listens on 127.0.0.1 only; a stream returned by yt-dlp may never be a private address. Remaining limits: DNS can change after the check, and an HLS playlist can itself point segments elsewhere.
 - **Uploads:** video extensions only, size limit (413, Content-Length checked too), chunked writes, sanitised names, failed or rejected files deleted. Video larger than 3840x2160 is rejected (resolution-bomb guard); the frame queue shrinks with frame size.
@@ -291,9 +316,9 @@ Questions and ideas go to [Discussions](https://github.com/BebaOS/VNTraffic/disc
 
 ## License
 
-VNTraffic's own source code is under the [PolyForm Noncommercial License 1.0.0](LICENSE.md): **free for research, learning, development and other noncommercial use; commercial use is prohibited** without prior written confirmation from Omnichannel Holdings LLC (a source-available license, not an OSI open-source license).
+VNTraffic's own source code is under the [PolyForm Noncommercial License 1.0.0](LICENSE.md): **free for research, learning, development and other noncommercial use; commercial use is prohibited** without prior written confirmation from OmniChannel Holdings LLC (a source-available license, not an OSI open-source license).
 Third-party components keep their own licenses and you must comply with them: Ultralytics YOLO including the YOLO26 weights (AGPL-3.0, with conditions when distributing or offering a network service),
-GeoCalib (Apache-2.0 code, CC BY 4.0 weights), kornia (Apache-2.0),
+GeoCalib (Apache-2.0 code, CC BY 4.0 weights), kornia (Apache-2.0), PyMySQL (MIT), cryptography (Apache-2.0/BSD),
 the Vietnamese traffic model danny2507/vn-vehicle-yolo11n (Apache-2.0), NAFNet (MIT code; weights trained on GoPro, check the terms), Real-ESRGAN (BSD-3),
 fast-alpr / fast-plate-ocr / open-image-models (MIT), RapidOCR (Apache-2.0), OpenCV, PyTorch, ONNX Runtime, FastAPI.
 

@@ -1,4 +1,6 @@
-Required Notice: Copyright (c) 2026 Omnichannel Holdings LLC (https://github.com/BebaOS/VNTraffic)
+Required Notice: Copyright (c) 2026 OmniChannel Holdings LLC (https://github.com/BebaOS/VNTraffic)
+
+Required Notice: This software serves noncommercial research. Any commercial use requires prior written consent (on paper or electronically) from OmniChannel Holdings LLC - Hung Duong N. - Phone/Zalo/WhatsApp: +84943993168
 
 # PolyForm Noncommercial License 1.0.0
 

@@ -15,7 +15,7 @@ Thanks for helping. VNTraffic is built so that many people can work on different
 By sending a pull request you confirm that you wrote the code (or have the right to submit it) and that:
 
 - it is licensed under the same PolyForm Noncommercial 1.0.0 license as the project, and
-- you grant the copyright holder (Omnichannel Holdings LLC) a perpetual, worldwide, royalty-free license to use, modify, sublicense and relicense your contribution, including under commercial terms.
+- you grant the copyright holder (OmniChannel Holdings LLC) a perpetual, worldwide, royalty-free license to use, modify, sublicense and relicense your contribution, including under commercial terms.
 
 The second point lets the maintainers offer a commercial license later without asking every contributor again. If you do not agree, please do not contribute.
 Sign off every commit with `git commit -s` (this adds a `Signed-off-by` line, the Developer Certificate of Origin).
@@ -55,7 +55,7 @@ Each module has a label (`mod:...`) on issues and pull requests and a reviewer i
 | `mod:violations` | `direction.py`, `signal.py`, `geometry.py`, `speed.py`, `camera.py` | Counting lines, wrong-way rule, red-light rule, speed estimation and limits |
 | `mod:sources` | `sources.py`, `media.py` | Files, RTSP, links, uploads, transcoding |
 | `mod:web` | `web/` | FastAPI server, security, web UI |
-| `mod:core` | `analyzer.py`, `tracks.py`, `storage.py`, `models.py`, `config.py`, `batch.py`, `run.py` | Wiring, per-vehicle state, CSV, model download, command line |
+| `mod:core` | `analyzer.py`, `tracks.py`, `storage.py`, `db.py`, `auth.py`, `archive.py`, `sql/`, `models.py`, `config.py`, `batch.py`, `run.py` | Wiring, per-vehicle state, CSV, model download, command line |
 
 Good first tasks: a new `FlowRule`, `SignalSource`, `ImageRestorer` or `UrlResolver` (each is a small class behind an abstract base), more vehicle classes (see README), Windows and Linux fixes, translations, documentation.
 
@@ -63,6 +63,7 @@ Good first tasks: a new `FlowRule`, `SignalSource`, `ImageRestorer` or `UrlResol
 
 - Python 3.12, object-oriented as in the existing code: extend an abstract base class and inject dependencies instead of editing the analyzer. See the architecture tree in the README.
 - Do not break the web security measures (login, CSRF header, SSRF checks, upload limits, CSP, model hash pinning). Changes there need a maintainer review.
+- Keep the license notice at the top of every source file (new files need it too) and the `Required Notice` lines of LICENSE.md. CI checks this.
 - Never use em dash or en dash characters anywhere (code, comments, UI text, docs). Use a plain ` - `. CI checks this.
 - Do not commit videos, images, model weights, CSV output or other data. CI checks this.
 - User-facing text in the web UI is Vietnamese. Code comments can be Vietnamese or English.

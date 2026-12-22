@@ -3,6 +3,6 @@ message: "If you use VNTraffic in research, please cite it. Noncommercial use on
 title: "VNTraffic: vehicle classification, counting, violation detection and license-plate reading for Vietnamese traffic"
 type: software
 authors:
-  - name: "Omnichannel Holdings LLC"
+  - name: "OmniChannel Holdings LLC"
 repository-code: "https://github.com/BebaOS/VNTraffic"
 license: PolyForm-Noncommercial-1.0.0

@@ -6,18 +6,18 @@ Phân tích video giao thông Việt Nam nhiều luồng: nhận 9 loại phươ
 đọc biển số (kể cả số sơn trên thùng xe tải), làm nét ảnh biển. Viết bằng Python theo lập trình hướng đối tượng (lớp trừu tượng, kế thừa,
 tiêm phụ thuộc), có giao diện web tiếng Việt nhiều luồng và chạy bằng dòng lệnh.
 
-> **Giấy phép:** [PolyForm Noncommercial 1.0.0](LICENSE.md). Miễn phí dùng, sửa và chia sẻ cho nghiên cứu, học tập, phát triển và mục đích phi thương mại khác. **Cấm dùng thương mại**, kể cả chạy production trong doanh nghiệp. Bên nào có nhu cầu thương mại phải được chủ bản quyền Omnichannel Holdings LLC xác nhận bằng văn bản trước (xem [Dùng cho nghiên cứu](#dùng-cho-nghiên-cứu-đọc-trước)).
+> **Giấy phép:** [PolyForm Noncommercial 1.0.0](LICENSE.md). **Mã nguồn này chỉ phục vụ nghiên cứu phi thương mại.** Cấm mọi hình thức dùng thương mại nếu chưa có đồng ý bằng văn bản (bản giấy hoặc điện tử) của **OmniChannel Holdings LLC - Hung Duong N. - Phone/Zalo/WhatsApp: +84943993168**. Xem [Dùng cho nghiên cứu](#dùng-cho-nghiên-cứu-đọc-trước).
 
 Repo chỉ chứa mã nguồn. Không kèm video mẫu và trọng số model: model tự tải về lần chạy đầu (khoảng 320 MB, kiểm SHA-256, lưu ở `data/weights/`);
 video bạn tự đặt vào `data/samples/`.
 
 ## Dùng cho nghiên cứu (đọc trước)
 
-- **Chỉ phi thương mại.** Được phép nghiên cứu, giảng dạy, học tập và phát triển cộng đồng. Cấm mọi hình thức thương mại (bán, cung cấp dịch vụ thu phí, chạy production trong doanh nghiệp). Bạn hoặc đối tác có nhu cầu thương mại thì mở một [Discussion](https://github.com/BebaOS/VNTraffic/discussions) tiêu đề "Commercial license request" và chờ Omnichannel Holdings LLC xác nhận bằng văn bản rồi mới được dùng. Discussion là công khai: không đăng thông tin mật.
+- **Chỉ phi thương mại.** Được phép nghiên cứu, giảng dạy, học tập và phát triển cộng đồng. Cấm mọi hình thức thương mại (bán, cung cấp dịch vụ thu phí, chạy production trong doanh nghiệp) nếu chưa có đồng ý bằng văn bản, bản giấy hoặc điện tử, của OmniChannel Holdings LLC - Hung Duong N. - Phone/Zalo/WhatsApp: +84943993168.
 - **Hoan nghênh nghiên cứu cộng đồng, phi tập trung.** Được fork, chỉnh sửa và chia sẻ theo cùng giấy phép, giữ nguyên dòng `Required Notice` của [LICENSE.md](LICENSE.md) trong mọi bản sao.
 - **Giấy phép bên thứ ba vẫn áp dụng** (xem [Giấy phép](#giấy-phép)). Ultralytics YOLO theo AGPL-3.0.
 - **Dữ liệu cá nhân.** Chỉ xử lý video bạn được phép xử lý. Biển số, ảnh xe và ảnh người là dữ liệu cá nhân; tại Việt Nam xem Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15 (hiệu lực từ 01/01/2026) và Nghị định 356/2025/NĐ-CP. Xin đủ chấp thuận theo quy định của đơn vị bạn, hạn chế người truy cập, làm mờ biển số và khuôn mặt trong bài báo, slide, bộ dữ liệu và issue.
-- **Lưu giữ.** Máy chủ web tự xoá ảnh và video tải lên sau 30 ngày (`--retention-days`). Kết quả dòng lệnh trong `data/out/` KHÔNG tự xoá: bạn phải tự xoá.
+- **Lưu giữ.** Hồ sơ vi phạm (kèm ảnh) và bản ghi biển số được giữ trong MySQL tối đa 10 năm (`TRAFFIC_ARCHIVE_DAYS` trong `.env`). Ảnh đang xử lý và video tải lên tự xoá sau 30 ngày (`--retention-days`). Kết quả dòng lệnh trong `data/out/` không tự xoá. Chỉ giữ dữ liệu đúng thời gian mà mục đích hợp pháp của bạn cần.
 - **Không phải bằng chứng.** Số đếm, vi phạm, biển số và tốc độ là ước lượng của máy, người phải kiểm lại. Không dùng để xử phạt.
 - **Công bố kèm cấu hình:** mã commit, detector, `--imgsz`, góc nhìn, giới hạn tốc độ và độ chính xác đo trên dữ liệu đối chứng của chính bạn. Trích dẫn dự án theo [CITATION.cff](CITATION.cff).
 
@@ -26,6 +26,7 @@ video bạn tự đặt vào `data/samples/`.
 - Python 3.12 (64-bit) và Git (pip dùng Git để cài GeoCalib từ một commit đã ghim).
 - Khoảng 1,5 GB đĩa cho thư viện Python, cộng model tải ở lần dùng đầu: khoảng 320 MB, thêm 116 MB khi đo tốc độ tự đo góc nhìn, và 5,5 MB nếu chọn `--detector coco26`.
 - Cần mạng ở lần chạy đầu. CPU chạy được; Apple MPS hoặc GPU NVIDIA nhanh hơn.
+- **MySQL 8 trở lên** cho giao diện web (đăng nhập và lịch sử). Lệnh `analyze` không cần.
 - Tuỳ chọn: `ffmpeg` (định dạng video lạ) và `yt-dlp` (link trang web).
 - Camera đứng yên, đặt cao, từ 1080p (biển số cần rộng khoảng 90 px).
 
@@ -44,13 +45,34 @@ Tuỳ chọn có ích: `--detector vn|coco|coco26` (mặc định `vn`: model hu
 `--refine` (taxi, xe van, xe cứu thương), `--deblur` (khử mờ chuyển động ảnh biển), `--enhance off|auto|on` (tăng nét khi quét, mặc định `auto`),
 `--ai-sr` (ảnh phụ Real-ESRGAN).
 
-Mở web ra mạng (nhiều người xem): bắt buộc đặt mật khẩu, nếu không server từ chối chạy. Basic Auth đi qua HTTP thường là chưa mã hoá:
-đặt sau một reverse proxy HTTPS (nginx, Caddy) khi dùng ngoài mạng nội bộ.
+## Cơ sở dữ liệu và đăng nhập
+
+Giao diện web cần MySQL 8 trở lên và luôn yêu cầu đăng nhập. Chọn một trong ba cách thiết lập:
+
+1. **Trên trình duyệt (lần đầu).** `python run.py web` in ra một đường link dùng một lần, dạng `http://127.0.0.1:8100/setup#token=...`. Mở trên chính máy đó, nhập máy chủ, cổng, tài khoản, mật khẩu MySQL và tên database, đồng ý điều khoản phi thương mại. Hệ thống tạo bảng và tài khoản `admin` với **mật khẩu ngẫu nhiên** hiện một lần, rồi ghi file `.env` (chỉ bạn đọc được).
+2. **Trên dòng lệnh.** `python run.py setup` hỏi các thông tin tương tự (hoặc đọc `.env` / biến môi trường `DB_*`) và in mật khẩu ngẫu nhiên.
+3. **Tự điền.** Sao chép `.env.example` thành `.env`, điền rồi chạy `python run.py setup`. Cấu trúc bảng ở `sql/schema.sql`; `sql/create_app_user.sql` tạo tài khoản MySQL riêng (nên dùng thay cho root).
+
+Quên mật khẩu: `python run.py reset-password`. Đổi mật khẩu ở trang Tài khoản. Chạy setup lại không làm mất dữ liệu hay đổi mật khẩu đang dùng.
+
+**Trang Tra cứu** (`/history`): mọi xe có vi phạm (vượt đèn đỏ, quá tốc độ, ngược chiều) hoặc chụp được biển số, lọc theo năm, tháng, ngày, loại xe, loại vi phạm, biển số, nguồn, xuất CSV. Bản ghi được lưu khi xe rời khung hình. Database tắt thì việc phân tích vẫn chạy, bản ghi chờ trong bộ nhớ (tối đa 20000). Bảng chia partition theo tháng; ảnh vi phạm nằm ở `data/archive/năm/tháng/ngày/`, bạn tự chuẩn bị nơi lưu trữ và sao lưu (khoảng 200 KB mỗi vi phạm).
+
+Muốn mở server ra mạng, thiết lập xong rồi mới chạy:
 
 ```bash
-export TRAFFIC_USER=admin TRAFFIC_PASSWORD='mat-khau-dai'
 python run.py web --host 0.0.0.0 --port 8100 --allow-private-urls --allowed-host may-chu.lan
 # --allow-private-urls: cho camera RTSP trong mạng LAN;  --allowed-host: tên máy chủ được phép trong tiêu đề Host
+```
+
+HTTP thường là chưa mã hoá: đặt sau reverse proxy HTTPS (nginx, Caddy) khi dùng ngoài mạng nội bộ. Proxy phải chuyển đúng Host và GHI ĐÈ `X-Forwarded-For`, nếu không sẽ bị từ chối đăng nhập hoặc bị vượt qua bộ khoá dò mật khẩu:
+
+```nginx
+location / {
+    proxy_pass http://127.0.0.1:8100;
+    proxy_set_header Host $host;                     # tên này cũng phải khai báo ở --allowed-host
+    proxy_set_header X-Forwarded-For $remote_addr;   # ghi đè, không nối thêm
+    proxy_set_header X-Forwarded-Proto $scheme;      # để cookie phiên có cờ Secure
+}
 ```
 
 ## Chạy trên Windows
@@ -69,7 +91,7 @@ python run.py web                      # mở http://127.0.0.1:8100
 ```
 
 - **GPU NVIDIA (tuỳ chọn):** cài bản PyTorch có CUDA (từ 2.6 đến 2.15) theo hướng dẫn ở pytorch.org TRƯỚC lệnh `pip install -r requirements.txt`; không có thì chạy CPU (chậm hơn nhiều với video lớn).
-- **Mật khẩu khi mở ra mạng:** PowerShell `$env:TRAFFIC_USER="admin"; $env:TRAFFIC_PASSWORD="mat-khau-dai"`; cmd `set TRAFFIC_USER=admin` rồi `set TRAFFIC_PASSWORD=mat-khau-dai`. Windows có thể hỏi cho phép tường lửa khi dùng `--host 0.0.0.0`.
+- **MySQL:** cài MySQL 8 (`winget install Oracle.MySQL`) rồi thiết lập trên trình duyệt như trên. Windows có thể hỏi cho phép tường lửa khi dùng `--host 0.0.0.0`.
 - **Đường dẫn:** dùng dấu `/` hoặc đặt trong ngoặc kép, ví dụ `python run.py analyze --source "data\samples\clip.mp4"`. Trên web chỉ mở được file nằm trong thư mục `data/` (hoặc tải video lên).
 - **Webcam:** nhập số `0` (hoặc `1`...) vào ô nguồn.
 - Phiên bản Windows chưa được chạy thử trên máy Windows thật (tác giả dùng macOS): mã chỉ dùng API di động (`pathlib`, OpenCV, `subprocess` không qua shell). Gặp lỗi xin mở issue kèm thông báo lỗi.
@@ -267,12 +289,15 @@ vntraffic/
   models.py        ModelHub (nạp model nặng 1 lần, chia sẻ cho mọi luồng)
   analyzer.py      TrafficAnalyzer (ghép tất cả; thành phần được tiêm vào nên thay từng cái được)
   storage.py       CsvSink, cleanup_old (xoá dữ liệu quá hạn)
-  batch.py         chạy dòng lệnh;  web/  Hub, BaseWorker -> TrafficWorker, FastAPI, giao diện
+  db.py            MySQL: Store (mọi câu SQL), setup_database;  envfile.py (.env);  auth.py (scrypt, phiên)
+  archive.py       luồng Archive: lưu hồ sơ xe và ảnh vi phạm, xoá bản ghi quá hạn
+  notice.py        thông báo bản quyền hiện ở mọi nơi
+  batch.py         chạy dòng lệnh;  web/  history.py (thiết lập, đăng nhập, tra cứu);  Hub, BaseWorker -> TrafficWorker, FastAPI, giao diện
 ```
 
 ## Bảo mật và dữ liệu cá nhân
 
-- **Đăng nhập:** HTTP Basic (`TRAFFIC_USER`/`TRAFFIC_PASSWORD`, so sánh thời gian hằng), khoá 1 phút sau 10 lần sai; nghe ngoài 127.0.0.1 mà không có mật khẩu thì server từ chối chạy. `/api/health` là đường duy nhất không cần đăng nhập.
+- **Đăng nhập:** tài khoản trong MySQL, mật khẩu băm scrypt, cookie phiên `HttpOnly` + `SameSite=Strict` (database chỉ giữ mã băm), khoá 1 phút sau 10 lần sai. Thiết lập lần đầu chỉ làm được từ máy chạy server kèm mã dùng một lần. `/api/health` là đường dữ liệu duy nhất không cần đăng nhập.
 - **Chống CSRF và DNS rebinding:** mọi yêu cầu ghi (POST, DELETE) phải kèm tiêu đề `X-Traffic: 1` và cùng nguồn gốc (form từ trang web khác không đặt được tiêu đề này); chạy cục bộ thì chỉ nhận Host là 127.0.0.1/localhost.
 - **SSRF khi nhập link:** chỉ rtsp/rtmp/http(s); mỗi hop chuyển hướng HTTP đều được kiểm tra; xét cả IPv4 giấu trong IPv6 (NAT64, 6to4, mapped); luôn chặn link-local (169.254.x.x), CGNAT, site-local; địa chỉ nội bộ chỉ cho phép khi `--allow-private-urls` hoặc server chỉ nghe 127.0.0.1; luồng do yt-dlp trả về không bao giờ được là địa chỉ nội bộ. Giới hạn còn lại: DNS có thể đổi sau lúc kiểm tra, và playlist HLS có thể tự trỏ đoạn video tới địa chỉ khác.
 - **Tải lên:** chỉ đuôi video, giới hạn dung lượng (413, kiểm cả Content-Length), ghi theo khúc, tên file làm sạch, file lỗi hoặc không thêm được thì bị xoá. Video lớn hơn 3840x2160 bị từ chối (chống "bom độ phân giải"); hàng đợi khung tự co theo cỡ khung.
@@ -292,9 +317,9 @@ Câu hỏi và ý tưởng gửi vào [Discussions](https://github.com/BebaOS/VN
 
 ## Giấy phép
 
-Mã nguồn của VNTraffic theo [PolyForm Noncommercial License 1.0.0](LICENSE.md): **miễn phí cho nghiên cứu, học tập, phát triển và mục đích phi thương mại khác; cấm dùng thương mại** nếu chưa được Omnichannel Holdings LLC xác nhận bằng văn bản (công khai mã nguồn nhưng không phải mã nguồn mở theo OSI).
+Mã nguồn của VNTraffic theo [PolyForm Noncommercial License 1.0.0](LICENSE.md): **miễn phí cho nghiên cứu, học tập, phát triển và mục đích phi thương mại khác; cấm dùng thương mại** nếu chưa được OmniChannel Holdings LLC xác nhận bằng văn bản (công khai mã nguồn nhưng không phải mã nguồn mở theo OSI).
 Các thành phần bên thứ ba giữ nguyên giấy phép riêng và bạn phải tự tuân thủ: Ultralytics YOLO gồm cả trọng số YOLO26 (AGPL-3.0, có điều kiện khi phân phối hoặc cung cấp dịch vụ qua mạng),
-GeoCalib (mã Apache-2.0, trọng số CC BY 4.0), kornia (Apache-2.0),
+GeoCalib (mã Apache-2.0, trọng số CC BY 4.0), kornia (Apache-2.0), PyMySQL (MIT), cryptography (Apache-2.0/BSD),
 mô hình giao thông Việt Nam danny2507/vn-vehicle-yolo11n (Apache-2.0), NAFNet (mã MIT; trọng số huấn luyện trên GoPro, kiểm tra điều khoản), Real-ESRGAN (BSD-3),
 fast-alpr / fast-plate-ocr / open-image-models (MIT), RapidOCR (Apache-2.0), OpenCV, PyTorch, ONNX Runtime, FastAPI.
 
